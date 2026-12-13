@@ -205,12 +205,10 @@ function Breakdown({ open }) {
             Saw one of her posts and wondered <em>how?</em> Here’s one, start to finish.
           </h2>
           <p>
-            Watch a finished clip of Kate next to the still it started from, then{' '}
-            {links.lesson
-              ? 'the PrettyGens screen recording where it all came together'
-              : 'see how the shots fit together in the edit'}
-            . The whole lesson is right here, no email wall. Grab the opening prompt to edit for your own
-            character.
+            Here’s the same scene twice. My first prompt had everyone scrambling to get their lines out, so I
+            kept prompting until it slowed down and got dramatic, then split the scene into three clips so it had
+            room to breathe. The whole lesson is right here, no email wall. Grab the opening prompt to edit for your
+            own character.
           </p>
           <div className="actions">
             <Action mode="ink" leading="play" onClick={() => open('lesson')}>
@@ -223,22 +221,36 @@ function Breakdown({ open }) {
         </div>
         <div className="diptych">
           <figure className="reveal">
-            <button className="photo" aria-label="View the original still" onClick={() => open('still')}>
-              <img src="/chalet.webp" alt="Kate smiling in the snow in a cream beanie" loading="lazy" />
-              <span className="expand-btn">
-                <Icon name="expand" />
-              </span>
-            </button>
-            <figcaption>Before: the still</figcaption>
+            <div className="eyebrow accent clip-label">1st prompt</div>
+            <div className="photo clip">
+              <video
+                src="/prompt-1st.mp4"
+                poster="/prompt-1st.webp"
+                muted
+                loop
+                playsInline
+                controls
+                preload="metadata"
+                aria-label="First prompt: Kate and a friend at a bar, rushing through their lines"
+              />
+            </div>
+            <figcaption>Everyone races through their lines.</figcaption>
           </figure>
           <figure className="reveal">
-            <button className="photo" aria-label="Play the finished post" onClick={() => open('post')}>
-              <img src="/powder.webp" alt="A sunlit spray of snow above Kate" loading="lazy" />
-              <span className="play-btn">
-                <Icon name="play" />
-              </span>
-            </button>
-            <figcaption>After: the post</figcaption>
+            <div className="eyebrow accent clip-label">3rd prompt</div>
+            <div className="photo clip">
+              <video
+                src="/prompt-3rd.mp4"
+                poster="/prompt-3rd.webp"
+                muted
+                loop
+                playsInline
+                controls
+                preload="metadata"
+                aria-label="Third prompt: the same scene, slowed down and more dramatic"
+              />
+            </div>
+            <figcaption>Slowed down, split into three clips, room to breathe.</figcaption>
           </figure>
         </div>
       </div>
