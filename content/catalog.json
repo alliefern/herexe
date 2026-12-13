@@ -1,0 +1,55 @@
+{
+  "products": [
+    {
+      "id": "pack",
+      "file_no": 1,
+      "kind": "Scene pack",
+      "title": "camera.exe / Out the Door",
+      "tagline": "Six scenes from Kate’s night out.",
+      "description": "From the lift mirror to the ride home. Each scene comes with a photo prompt, a matching motion prompt, example outputs and notes on swapping in your own character.",
+      "price_cents": 1900,
+      "stripe_price_id": "price_REPLACE_ME",
+      "cover": "/mirror.webp",
+      "accent": "hot",
+      "status": "live",
+      "includes": [],
+      "sort": 1
+    },
+    {
+      "id": "course",
+      "file_no": 2,
+      "kind": "Course",
+      "title": "Create Your AI Influencer with PrettyGens",
+      "tagline": "Build an original character, then shoot her.",
+      "description": "Build an original character, then shoot a connected set of photos and a short video of her. Out the Door and the reference workbook come with it.",
+      "price_cents": 8800,
+      "stripe_price_id": "price_REPLACE_ME",
+      "cover": "/city.webp",
+      "accent": "lime",
+      "status": "live",
+      "includes": ["pack"],
+      "upgrade_from": "pack",
+      "upgrade_coupon": "REPLACE_WITH_19_DOLLAR_COUPON_ID",
+      "sort": 2,
+      "modules": [
+        { "id": "course-m1", "title": "Build her", "sort": 1 },
+        { "id": "course-m2", "title": "Shoot her", "sort": 2 }
+      ]
+    },
+    {
+      "id": "setup",
+      "file_no": 3,
+      "kind": "Setup guide",
+      "title": "The PrettyGens setup guide",
+      "tagline": "The exact setup behind every Kate shot.",
+      "description": "Models, settings, folders and the boring-but-vital bits.",
+      "price_cents": 2900,
+      "stripe_price_id": "price_REPLACE_ME",
+      "cover": "/studio.webp",
+      "accent": "ink",
+      "status": "draft",
+      "includes": [],
+      "sort": 3
+    }
+  ]
+}
