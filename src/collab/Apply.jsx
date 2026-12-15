@@ -367,8 +367,8 @@ function Reel({ form, set }) {
       <YesNo label="Do you want the venue kit and Kate cameo pack?" value={form.reel} onChange={(v) => set({ reel: v })}
         yes="Yes, I'm making a reel" no="Photos only for me" />
       <p className="cx-fine">
-        Reel rules: use Kate's official clips and never generate Kate yourself, label it as AI, and post inside the
-        drop window on New Year's Eve. Use any sound you like.
+        Reel rules: use Kate's official clips and never generate Kate yourself, label it as AI, use {EVENT.hashtag}, and post
+        inside the drop window on New Year's Eve. Use any sound you like.
       </p>
     </>
   )
@@ -425,7 +425,7 @@ function Done({ form, preview }) {
         <div className="cx-share">
           <div>
             <p className="cx-eyebrow">Tell everyone</p>
-            <p>Post your invitation to your Story. Tag @{EVENT.hostIg} so she sees it.</p>
+            <p>Post your invitation to your Story with {EVENT.hashtag}, and tag your hostess @{EVENT.hostIg}.</p>
           </div>
           <button className="cx-btn" disabled={busy} onClick={async () => {
             setBusy(true)
@@ -503,7 +503,7 @@ function Progress({ step, total }) {
 }
 
 function Seal() {
-  return <span className="cx-seal" aria-hidden="true">KF</span>
+  return <span className="cx-seal" aria-hidden="true">{EVENT.monogram}</span>
 }
 
 function StepHead({ eyebrow, title }) {

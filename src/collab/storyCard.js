@@ -29,15 +29,24 @@ export async function downloadStoryCard(characterName = '') {
   g.strokeRect(76, 76, W - 152, H - 152)
 
   g.textAlign = 'center'
-  const spaced = (text, y, size, color, weight = 500, spacing = 0.3) => {
+  const spaced = (text, y, size, color, weight = 500, spacing = 0.3, upper = true) => {
     g.fillStyle = color
     g.font = `${weight} ${size}px "DM Sans Variable", sans-serif`
     if ('letterSpacing' in g) g.letterSpacing = `${size * spacing}px`
-    g.fillText(text.toUpperCase(), W / 2, y)
+    g.fillText(upper ? text.toUpperCase() : text, W / 2, y)
     if ('letterSpacing' in g) g.letterSpacing = '0px'
   }
 
-  spaced("I've RSVP'd to", 560, 34, 'rgba(232,224,208,0.8)')
+  // AH wax seal
+  const seal = g.createRadialGradient(W / 2 - 20, 400, 10, W / 2, 420, 90)
+  seal.addColorStop(0, '#c43a46'); seal.addColorStop(0.55, '#9e1b25'); seal.addColorStop(1, '#5e0f16')
+  g.fillStyle = seal
+  g.beginPath(); g.arc(W / 2, 420, 82, 0, Math.PI * 2); g.fill()
+  g.fillStyle = '#f1d9d9'
+  g.font = 'italic 76px "Instrument Serif", serif'
+  g.fillText(EVENT.monogram, W / 2, 446)
+
+  spaced("I've RSVP'd to", 600, 34, 'rgba(232,224,208,0.8)')
 
   // the event name, split over two lines if it's long
   g.fillStyle = '#f4efe6'
@@ -50,7 +59,7 @@ export async function downloadStoryCard(characterName = '') {
     size -= 8
     g.font = `italic ${size}px "Instrument Serif", serif`
   }
-  lines.forEach((l, i) => g.fillText(l, W / 2, 800 + i * size * 0.95))
+  lines.forEach((l, i) => g.fillText(l, W / 2, 820 + i * size * 0.95))
 
   spaced(EVENT.presenter, 1150, 30, 'rgba(232,224,208,0.85)', 600)
 
@@ -65,6 +74,7 @@ export async function downloadStoryCard(characterName = '') {
   g.beginPath(); g.moveTo(W / 2 - 120, 1380); g.lineTo(W / 2 + 120, 1380); g.stroke()
   spaced('31 December 2026 · Black tie', 1450, 28, 'rgba(232,224,208,0.85)')
 
+  spaced(EVENT.hashtag, 1620, 30, 'rgba(232,224,208,0.85)', 600, 0.04, false)
   spaced('herexe.com/collab', 1700, 24, 'rgba(232,224,208,0.6)')
   g.fillStyle = 'rgba(232,224,208,0.5)'
   g.font = '500 24px "DM Sans Variable", sans-serif'

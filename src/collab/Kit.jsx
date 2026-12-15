@@ -40,7 +40,7 @@ export default function Kit() {
         <h2 className="cx-h2">House rules for reels</h2>
         <ul className="cx-rules">
           <li>Use Kate's official clips. Please don't generate Kate yourself.</li>
-          <li>Label every reel as AI.</li>
+          <li>Label every reel as AI, and use {EVENT.hashtag}.</li>
           <li>Keep it 18+ characters only.</li>
           <li>Want Kate as a collaborator? Invite @{EVENT.hostIg}. Instagram caps a post at five collaborators.</li>
           <li>Any sound you like.</li>

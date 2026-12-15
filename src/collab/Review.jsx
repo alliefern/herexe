@@ -174,7 +174,8 @@ Hi ${a.applicant_name},
 ${a.character_name} is in. Welcome to ${EVENT.name}, ${EVENT.presenter.toLowerCase()}.
 
 Everything you need is here: ${location.origin}/collab/kit
-${a.reel_opt_in ? 'That page has the venue kit, Kate\'s cameo pack and the drop window for your arrival reel.\n' : ''}
+${a.reel_opt_in ? 'That page has the venue kit, Kate\'s cameo pack and the drop window for your arrival reel.\n' : ''}Your hostess is Kate Francis, and the hashtag for the night is ${EVENT.hashtag}.
+
 What happens next:
 - 23 to 28 December: we make the photos from your refs and house rules.
 - 29 to 30 December: you approve your slides. Nothing posts without your yes.

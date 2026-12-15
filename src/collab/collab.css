@@ -72,7 +72,7 @@ img { display: block; max-width: 100%; }
 .cx-facts div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; }
 .cx-facts dt { font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.6; padding-top: 3px; }
 
-/* KF wax seal */
+/* AH wax seal */
 .cx-seal {
   display: inline-grid; place-items: center; width: 58px; height: 58px; margin-bottom: 22px; border-radius: 50%;
   font-family: var(--serif); font-style: italic; font-size: 22px; color: #f1d9d9; letter-spacing: -0.02em;

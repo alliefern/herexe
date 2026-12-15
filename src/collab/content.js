@@ -3,6 +3,8 @@
 export const EVENT = {
   name: 'After Hours: 2027',
   presenter: 'A her.exe Event',
+  monogram: 'AH',
+  hashtag: '#AfterHoursHerExe',
   host: 'Kate Francis',
   hostIg: 'katefrancis', // TODO: confirm Kate's real handle
   // Shown to applicants and enforced by the server (api/_lib/collab.js). Keep them in sync.
