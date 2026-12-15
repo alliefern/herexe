@@ -6,13 +6,16 @@ export const EVENT = {
   monogram: 'AH',
   hashtag: '#AfterHoursHerExe',
   host: 'Kate Francis',
-  hostIg: 'katefrancis', // TODO: confirm Kate's real handle
+  hostIg: 'katefrancisai', // from Allie's test RSVP (Dec 15)
   // Shown to applicants and enforced by the server (api/_lib/collab.js). Keep them in sync.
   closesAt: '2026-12-21T23:59:59Z',
   closesLabel: 'Sunday 21 December, 11:59 PM UK time',
   guestCap: 15,
+  // The first screen's background: Kate in black tie at the step and repeat.
+  // Drop the image at public/collab/hero.jpg (or change this path). Until it exists, the
+  // screen shows a repeating AH step-and-repeat wall instead.
+  heroImage: '/collab/hero.jpg',
   dressCode: 'Black tie. Black, silver and one cherry red detail.',
-  // Set this once you've picked UK or US midnight. Until then the kit page says it's coming.
   // Allie picked US midnight (Dec 15). Assumed US Eastern: midnight ET = 5 AM UK on 1 January.
   dropWindow: 'on 31 December between 9 PM and 11:59 PM US Eastern time (2 AM to 4:59 AM UK time on 1 January), before the midnight post',
 }
