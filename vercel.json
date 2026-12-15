@@ -10,6 +10,14 @@
     {
       "source": "/members/:path*",
       "destination": "/members/index.html"
+    },
+    {
+      "source": "/collab",
+      "destination": "/collab/index.html"
+    },
+    {
+      "source": "/collab/:path*",
+      "destination": "/collab/index.html"
     }
   ],
   "redirects": [
@@ -21,7 +29,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!members).*)",
+      "source": "/((?!members|collab).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -63,6 +71,36 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://player.vimeo.com https://www.youtube-nocookie.com https://player.mux.com https://iframe.mediadelivery.net; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/collab(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; media-src 'self'; font-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/collab/(review|kit)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     },

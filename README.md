@@ -8,7 +8,8 @@ where buyers log in, take their courses and pick up the next file.
 | `index.html`, `src/main.jsx`, `src/Hero.jsx`, `src/content.js`, `src/style.css` | The shop homepage. `src/content.js` holds the products and copy. |
 | `src/render.jsx` | Pre-renders the homepage to static HTML at build time. |
 | `members/index.html`, `src/members/` | The members app at `/members`. |
-| `api/` | Vercel functions: username login, Stripe checkout, Stripe webhook. |
+| `collab/index.html`, `src/collab/` | The After Hours: 2027 RSVP at `/collab`, plus `/collab/review` and `/collab/kit`. See [`COLLAB.md`](COLLAB.md). |
+| `api/` | Vercel functions: username login, Stripe checkout, Stripe webhook, After Hours RSVPs. |
 | `supabase/migrations/` | Database schema, access rules and functions for the members area. |
 | `content/` | Course catalogue and lesson markdown, synced to Supabase with `npm run sync-content`. |
 | `public/` | Images, video and font licences. |
