@@ -4,6 +4,7 @@ import { EVENT } from './content'
 
 export async function downloadStoryCard(characterName = '') {
   await Promise.all([
+    document.fonts.load('200px "Thornfield Serif"'),
     document.fonts.load('italic 200px "Instrument Serif"'),
     document.fonts.load('600 40px "DM Sans Variable"'),
   ]).catch(() => {})
@@ -50,14 +51,14 @@ export async function downloadStoryCard(characterName = '') {
 
   // the event name, split over two lines if it's long
   g.fillStyle = '#f4efe6'
-  const words = EVENT.name.split(' ')
+  const words = EVENT.name.toUpperCase().split(' ')
   const half = Math.ceil(words.length / 2)
   const lines = words.length > 1 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [EVENT.name]
   let size = 200
-  g.font = `italic ${size}px "Instrument Serif", serif`
+  g.font = `${size}px "Thornfield Serif", "Instrument Serif", serif`
   while (Math.max(...lines.map((l) => g.measureText(l).width)) > W - 220 && size > 80) {
     size -= 8
-    g.font = `italic ${size}px "Instrument Serif", serif`
+    g.font = `${size}px "Thornfield Serif", "Instrument Serif", serif`
   }
   lines.forEach((l, i) => g.fillText(l, W / 2, 820 + i * size * 0.95))
 

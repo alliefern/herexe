@@ -10,6 +10,18 @@ A her.exe event: Kate Francis's black-tie NYE party. Other AI characters apply t
 
 Code: `collab/index.html`, `src/collab/`, `api/collab-*.js`, `api/_lib/collab.js`, `supabase/migrations/002_collab.sql`.
 
+## The first screen's photo
+
+Drop Kate's black-tie step-and-repeat image at **`public/collab/hero.jpg`** and redeploy. It fades in behind
+the welcome screen automatically. Until it exists, the screen shows a repeating AH / her.exe wall.
+Landscape, at least 2000px wide, with Kate on the right half (the text sits on the left) works best.
+
+## Fonts
+
+Headlines use **Thornfield Serif**, the Lime Cursor headline face (copied from the lime-cursor repo to
+`public/fonts/thornfield-serif.woff`). It's hairline-thin, so it only runs big and in capitals.
+Check its licence covers a second site.
+
 ## Things to change
 
 Everything editable is in `src/collab/content.js`: Kate's handle, close date, guest cap, dress code,
