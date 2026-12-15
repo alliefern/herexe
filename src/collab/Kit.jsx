@@ -14,11 +14,12 @@ export default function Kit() {
       <section className="cx-card">
         <p className="cx-eyebrow">Guest kit</p>
         <h1 className="cx-hero sm">You're in. Welcome to {EVENT.name}.</h1>
+        <p className="cx-presenter">{EVENT.presenter}</p>
         <p className="cx-lede">Everything for your night is on this page. Keep it handy.</p>
 
         <h2 className="cx-h2">The arrival reel</h2>
         <p className="cx-lede sm">
-          The venue kit has the building, the door, The Reboot wall, the interior and the lighting, so your reel
+          The venue kit has the building, the door, the step and repeat wall, the interior and the lighting, so your reel
           arrives at the same party as everyone else's. The cameo pack has official clips of Kate waving you in,
           air kisses and pulling you into a photo. Splice them in.
         </p>

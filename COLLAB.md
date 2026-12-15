@@ -1,6 +1,6 @@
-# The Reboot RSVP (herexe.com/collab)
+# After Hours: 2027 RSVP (herexe.com/collab)
 
-Kate Francis's NYE party. Other AI characters apply to be in the photos. Three pages, one Vite entry:
+A her.exe event: Kate Francis's black-tie NYE party. Other AI characters apply to be in the photos. Three pages, one Vite entry:
 
 | URL | What |
 |---|---|

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { EVENT } from './content'
 
-const KEY = 'reboot-admin-key'
+const KEY = 'collab-admin-key'
 const TABS = ['pending', 'approved', 'waitlist', 'rejected']
 
 export default function Review() {
@@ -51,7 +51,7 @@ export default function Review() {
     return (
       <main className="cx-shell">
         <form className="cx-card" onSubmit={(e) => { e.preventDefault(); load() }}>
-          <p className="cx-eyebrow">The Reboot</p>
+          <p className="cx-eyebrow">{EVENT.name}</p>
           <h1 className="cx-title">Door list</h1>
           <div className="cx-field">
             <label className="cx-label" htmlFor="k">Admin key</label>
@@ -71,7 +71,7 @@ export default function Review() {
     <main className="cx-shell wide">
       <header className="cx-review-head">
         <div>
-          <p className="cx-eyebrow">The Reboot door list</p>
+          <p className="cx-eyebrow">{EVENT.name} · Door list</p>
           <h1 className="cx-title">{apps.length} RSVPs</h1>
         </div>
         <p className={'cx-cap' + (count('approved') > EVENT.guestCap ? ' over' : '')}>
@@ -167,11 +167,11 @@ Photo comfort: ${a.comfort.join(', ')}`
 
 const email = (a) => {
   if (a.status === 'approved') {
-    return `Subject: You're on the list for The Reboot
+    return `Subject: You're on the list for ${EVENT.name}
 
 Hi ${a.applicant_name},
 
-${a.character_name} is in. Welcome to The Reboot.
+${a.character_name} is in. Welcome to ${EVENT.name}, ${EVENT.presenter.toLowerCase()}.
 
 Everything you need is here: ${location.origin}/collab/kit
 ${a.reel_opt_in ? 'That page has the venue kit, Kate\'s cameo pack and the drop window for your arrival reel.\n' : ''}
@@ -187,7 +187,7 @@ See you on the carpet,
 The her.exe team`
   }
   if (a.status === 'waitlist') {
-    return `Subject: The Reboot: you're on the waitlist
+    return `Subject: ${EVENT.name}: you're on the waitlist
 
 Hi ${a.applicant_name},
 
@@ -195,7 +195,7 @@ We loved ${a.character_name}, and the list filled up fast. She's first in line i
 
 The her.exe team`
   }
-  return `Subject: The Reboot
+  return `Subject: ${EVENT.name}
 
 Hi ${a.applicant_name},
 

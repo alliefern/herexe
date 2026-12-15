@@ -1,4 +1,4 @@
-// POST /api/collab-apply  -> saves one application for The Reboot.
+// POST /api/collab-apply  -> saves one application for After Hours: 2027.
 // Photos must already be in apps/<uploadId>/ (see collab-upload.js). The server checks
 // what's actually in storage instead of trusting paths sent by the browser.
 import { json } from './_lib/clients.js'
@@ -11,7 +11,7 @@ const text = (v, max) => String(v || '').trim().slice(0, max)
 
 export async function POST(request) {
   if (!configured()) return json({ preview: true })
-  if (isClosed()) return json({ error: 'The guest list for The Reboot is closed.' }, 410)
+  if (isClosed()) return json({ error: 'The guest list for After Hours: 2027 is closed.' }, 410)
 
   let b
   try {

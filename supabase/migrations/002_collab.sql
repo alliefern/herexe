@@ -1,4 +1,4 @@
--- The Reboot: guest applications for Kate Francis's NYE party (herexe.com/collab)
+-- After Hours: 2027 (a her.exe event): guest applications for Kate Francis's NYE party (herexe.com/collab)
 -- Lives in the shared "myiprefinery" Supabase project (not the members-area project).
 -- Run once in that project's SQL editor. Only creates collab_* objects, so it touches nothing else.
 --
@@ -9,7 +9,7 @@
 create table if not exists public.collab_applications (
   id              uuid primary key default gen_random_uuid(),
   created_at      timestamptz not null default now(),
-  event           text not null default 'the-reboot-2026',
+  event           text not null default 'after-hours-2027',
   status          text not null default 'pending'
                   check (status in ('pending', 'approved', 'waitlist', 'rejected')),
 
@@ -80,4 +80,4 @@ on conflict (id) do update
 -- and the review page reads photos through short-lived signed URLs from api/collab-review.js.
 
 comment on table public.collab_applications is
-  'HER.EXE / THE REBOOT: guest RSVPs for Kate Francis''s NYE party from herexe.com/collab. Written and read only by the herexe Vercel functions (service key). Holds applicant emails and links to reference photos in the private collab-refs bucket, so keep it private. Delete photos after the event.';
+  'HER.EXE / AFTER HOURS 2027: guest RSVPs for Kate Francis''s NYE party from herexe.com/collab. Written and read only by the herexe Vercel functions (service key). Holds applicant emails and links to reference photos in the private collab-refs bucket, so keep it private. Delete photos after the event.';

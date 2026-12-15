@@ -9,7 +9,7 @@ const okFile = (f) => f && IMAGE_TYPES[f.type] && Number(f.size) > 0 && Number(f
 
 export async function POST(request) {
   if (!configured()) return json({ preview: true })
-  if (isClosed()) return json({ error: 'The guest list for The Reboot is closed.' }, 410)
+  if (isClosed()) return json({ error: 'The guest list for After Hours: 2027 is closed.' }, 410)
 
   let body
   try {

@@ -1,8 +1,8 @@
-// Server-only helpers for The Reboot applications (herexe.com/collab).
+// Server-only helpers for After Hours: 2027 applications (herexe.com/collab).
 import { timingSafeEqual, createHash } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 
-export const EVENT = 'the-reboot-2026'
+export const EVENT = 'after-hours-2027'
 export const BUCKET = 'collab-refs'
 // Applications close Sunday 21 December 2026, 11:59 PM UK time (UK is on GMT in December).
 export const CLOSES_AT = new Date(process.env.COLLAB_CLOSES_AT || '2026-12-21T23:59:59Z')

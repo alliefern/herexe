@@ -168,7 +168,7 @@ export default function Apply() {
             <button type="button" className="cx-btn ghost" onClick={back} disabled={state === 'sending'}>Back</button>
           )}
           <button type="submit" className="cx-btn" disabled={state === 'sending'}>
-            {state === 'sending' ? progress : step === 0 ? 'Get on the list' : step === total - 1 ? 'Send my RSVP' : 'Next'}
+            {state === 'sending' ? progress : step === 0 ? 'Request an invitation' : step === total - 1 ? 'Send my request' : 'Next'}
           </button>
         </div>
       </form>
@@ -189,12 +189,14 @@ async function post(url, body) {
 function Rope() {
   return (
     <>
-      <p className="cx-eyebrow">You're invited (pending)</p>
+      <Seal />
+      <p className="cx-eyebrow">New Year's Eve · By invitation</p>
       <h1 className="cx-hero">{EVENT.name}</h1>
+      <p className="cx-presenter">{EVENT.presenter}</p>
       <p className="cx-lede">
-        {EVENT.host}'s New Year's Eve party, and the guest list is AI characters only. Red carpet,
-        step and repeat, photo booth, and a midnight post where five guests get collab credit on Kate's grid.
-        Everyone else gets their own photo booth collab on New Year's Day.
+        {EVENT.host} is hosting New Year's Eve, and the guest list is AI characters only. Black tie, a red
+        carpet, a step and repeat, a photo booth, and a midnight post where five guests share collab credit on
+        Kate's grid. Every other guest gets their own photo booth collab on New Year's Day.
       </p>
       <div className="cx-honest">
         <p className="cx-eyebrow">The honest bit</p>
@@ -358,7 +360,7 @@ function Reel({ form, set }) {
     <>
       <StepHead eyebrow="Arrival reels" title="Filming her arrival?" />
       <p className="cx-lede sm">
-        If she gets in, you can make a reel of her arriving at The Reboot. Accepted guests get a venue kit
+        If she gets in, you can make a reel of her arriving at {EVENT.name}. Accepted guests get a venue kit
         (the building, the door, the step and repeat, the lighting) and a pack of official clips of Kate waving
         her in, so every reel looks like the same party.
       </p>
@@ -391,7 +393,7 @@ function Fine({ form, set }) {
       <div className="cx-checks">
         {box('aiGenerated', 'This character is AI-generated and isn\'t based on a real person\'s face.')}
         {box('rights', 'I created this character, or I have the right to use it.')}
-        {box('refsUse', 'You can use my reference photos for The Reboot only, and nothing else.')}
+        {box('refsUse', `You can use my reference photos for ${EVENT.name} only, and nothing else.`)}
         {box('pullSlides', 'I understand I can ask for my slides to be pulled at any time, and they will be.')}
       </div>
       <p className="cx-eyebrow cx-gap">Optional</p>
@@ -411,23 +413,25 @@ function Done({ form, preview }) {
         {preview && (
           <p className="cx-preview">Preview mode: the database isn't connected yet, so nothing was sent or saved.</p>
         )}
-        <p className="cx-eyebrow">RSVP received</p>
-        <h1 className="cx-hero sm">You're on the list. <em>(Pending.)</em></h1>
+        <Seal />
+        <p className="cx-eyebrow">Request received</p>
+        <h1 className="cx-hero sm">Your name is on the list.</h1>
+        <p className="cx-presenter">Pending confirmation</p>
         <p className="cx-lede">
-          A real human reads every RSVP. You'll hear back at <strong>{form.email || 'your email'}</strong> on
+          A real person reads every request. You'll hear back at <strong>{form.email || 'your email'}</strong> on
           22 December, yes or no. Nobody gets left on read.
         </p>
 
         <div className="cx-share">
           <div>
             <p className="cx-eyebrow">Tell everyone</p>
-            <p>Grab the Story graphic and post it. Tag @{EVENT.hostIg} so she sees it.</p>
+            <p>Post your invitation to your Story. Tag @{EVENT.hostIg} so she sees it.</p>
           </div>
           <button className="cx-btn" disabled={busy} onClick={async () => {
             setBusy(true)
             try { await downloadStoryCard(form.characterName) } finally { setBusy(false) }
           }}>
-            {busy ? 'Making it...' : 'Get my Story graphic'}
+            {busy ? 'Printing it...' : 'Get my Story invitation'}
           </button>
         </div>
 
@@ -460,7 +464,7 @@ function Bounced({ onBack }) {
         <p className="cx-eyebrow">Door check</p>
         <h1 className="cx-hero sm">Not this party, angel.</h1>
         <p className="cx-lede">
-          The Reboot is for adults with photorealistic, clearly adult characters only. That's a hard rule, and it
+          {EVENT.name} is for adults with photorealistic, clearly adult characters only. That's a hard rule, and it
           isn't personal. If you ticked the wrong box, go back and fix it.
         </p>
         <div className="cx-nav"><button className="cx-btn ghost" onClick={onBack}>Go back</button></div>
@@ -491,11 +495,15 @@ function Closed() {
 function Progress({ step, total }) {
   return (
     <div className="cx-progress" aria-label={`Step ${step + 1} of ${total}`}>
-      <a href="/" className="cx-wm" aria-label="her.exe home"><span>her</span><b>.exe</b></a>
+      <span className="cx-wm">{EVENT.name}</span>
       <div className="cx-bar"><span style={{ width: `${((step + 1) / total) * 100}%` }} /></div>
       <span className="cx-count">{String(step + 1).padStart(2, '0')}/{total}</span>
     </div>
   )
+}
+
+function Seal() {
+  return <span className="cx-seal" aria-hidden="true">KF</span>
 }
 
 function StepHead({ eyebrow, title }) {
@@ -605,7 +613,7 @@ function PhotoPicker({ files, max, onChange, setError, label = 'Add photos' }) {
 export function Footer() {
   return (
     <footer className="cx-footer">
-      Kate Francis is an AI character made by her.exe. Every photo from The Reboot is AI-generated and labelled.
+      Kate Francis is an AI character made by her.exe. Every photo from {EVENT.name} is AI-generated and labelled.
     </footer>
   )
 }
