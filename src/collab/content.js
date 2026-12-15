@@ -13,7 +13,8 @@ export const EVENT = {
   guestCap: 15,
   dressCode: 'Black tie. Black, silver and one cherry red detail.',
   // Set this once you've picked UK or US midnight. Until then the kit page says it's coming.
-  dropWindow: null, // e.g. '31 December, 6 PM to 9 PM UK time'
+  // Allie picked US midnight (Dec 15). Assumed US Eastern: midnight ET = 5 AM UK on 1 January.
+  dropWindow: 'on 31 December between 9 PM and 11:59 PM US Eastern time (2 AM to 4:59 AM UK time on 1 January), before the midnight post',
 }
 
 // Links for accepted guests. Leave null until the files exist; the kit page says "coming soon".
@@ -27,7 +28,7 @@ export const TIMELINE = [
   ['Mon 22 Dec', 'The list gets picked. Everyone hears back by email, yes or no.'],
   ['23 to 28 Dec', 'Photos get made from your refs and house rules'],
   ['29 to 30 Dec', 'You approve your slides. Nothing posts without your yes.'],
-  ['31 Dec', 'Midnight. After Hours goes live.'],
+  ['31 Dec', 'Midnight US Eastern (5 AM UK on 1 Jan). After Hours goes live.'],
   ['1 Jan', 'Red carpet roundup and New Year superlatives'],
 ]
 
