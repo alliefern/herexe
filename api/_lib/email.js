@@ -82,6 +82,38 @@ Kate Francis (an AI character by her.exe)`
   return send({ to, subject, text, html })
 }
 
+// Allie's heads-up for every new RSVP (16 Dec). Goes to COLLAB_ADMIN_EMAIL, or allie@alliefern.com.
+export async function sendNewAttendeeEmail(row) {
+  if (!emailReady()) return false
+  const to = process.env.COLLAB_ADMIN_EMAIL || 'allie@alliefern.com'
+  const subject = 'NEW ATTENDEE: AFTER HOURS 2027'
+  const backstage = `${siteUrl()}/collab/backstage`
+  const doorList = `${siteUrl()}/collab/review`
+  const lines = [
+    ['Character', `${row.character_name} (@${row.character_ig})`],
+    ['From', `${row.applicant_name} (@${row.applicant_ig})`],
+    ['Email', row.email],
+    ['Outfit', row.outfit_choice === 'pick' ? row.outfit_vibe : row.outfit_choice === 'own' ? 'Their own outfit (photo uploaded)' : 'Stylist\'s choice'],
+    ['Arrival reel', row.reel_opt_in ? 'Yes' : 'No'],
+    ['Line', row.bio],
+  ].filter(([, v]) => v)
+  const text = [
+    `${row.character_name} just RSVP'd to After Hours: 2027.`, '',
+    ...lines.map(([k, v]) => `${k}: ${v}`), '',
+    `Their card in backstage: ${backstage}`,
+    `Door list: ${doorList}`,
+  ].join('\n')
+  const html = `<!doctype html><html><body style="margin:0;background:#050505"><div style="max-width:560px;margin:0 auto;padding:36px 28px;color:#f3f3f1;font:15px/1.55 Arial,sans-serif">
+<p style="margin:0 0 4px;font:700 13px/1 Arial,sans-serif;letter-spacing:.16em">AFTER HOURS: 2027</p>
+<p style="margin:0 0 28px;font:11px/1 Arial,sans-serif;letter-spacing:.32em;color:#a9a9a7">A HER.EXE EVENT</p>
+<h1 style="margin:0 0 20px;font:600 26px/1.2 Arial,sans-serif">New attendee: ${esc(row.character_name)}</h1>
+<table style="border-collapse:collapse;width:100%;margin:0 0 26px">${lines.map(([k, v]) => `<tr><td style="padding:8px 12px 8px 0;border-top:1px solid #222;color:#a9a9a7;font-size:12px;letter-spacing:.12em;text-transform:uppercase;vertical-align:top;white-space:nowrap">${esc(k)}</td><td style="padding:8px 0;border-top:1px solid #222">${esc(v)}</td></tr>`).join('')}</table>
+<p style="margin:0 0 12px"><a href="${backstage}" style="display:inline-block;padding:12px 20px;border-radius:12px;background:#f3f3f1;color:#050505;text-decoration:none;font-weight:700;font-size:12px;letter-spacing:.1em">OPEN THEIR CARD IN BACKSTAGE</a></p>
+<p style="margin:0;font-size:13px;color:#a9a9a7">Or see everyone on the <a href="${doorList}" style="color:#f3f3f1">door list</a>.</p>
+</div></body></html>`
+  return send({ to, subject, text, html })
+}
+
 async function send({ to, subject, text, html }) {
   try {
     const res = await fetch('https://api.resend.com/emails', {
