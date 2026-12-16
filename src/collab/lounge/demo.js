@@ -11,7 +11,7 @@ const gown = (c1, c2) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns=
 <path d="M134 168 q16 8 32 0" stroke="#f6f1e8" stroke-opacity=".35" stroke-width="2" fill="none"/></svg>`)
 
 const GUESTS = [
-  { id: 'g1', character_name: 'Sienna Vale', character_ig: 'siennavale.ai', applicant_name: 'Sam', email: 'sam@example.com', lounge_bio: 'Champagne in one hand, my ex’s secrets in the other. Here for the booth.', photo_ops: ['arrivals', 'photo_booth', 'midnight_table'], open_to: ['selfie', 'photo_booth'], outfit: gown('#c9ccd1', '#6f7278'), guest_rsvp: 'attending', lounge_key_at: t(30), lounge_seen_at: t(0.2), lounge_muted: false, reel_opt_in: true, comfort: ['arm-around', 'cheek-kiss'] },
+  { id: 'g1', character_name: 'Sienna Vale', character_ig: 'siennavale.ai', applicant_name: 'Sam', email: 'sam@example.com', lounge_bio: 'Champagne in one hand, my ex’s secrets in the other. Here for the booth.', photo_ops: ['arrivals', 'step_repeat', 'photo_booth', 'morning_after', 'midnight_table'], open_to: ['selfie', 'photo_booth'], outfit: gown('#c9ccd1', '#6f7278'), shots: { arrivals: gown('#c9ccd1', '#6f7278') }, guest_rsvp: 'attending', lounge_key_at: t(30), lounge_seen_at: t(0.2), lounge_muted: false, reel_opt_in: true, comfort: ['arm-around', 'cheek-kiss'] },
   { id: 'g2', character_name: 'Margaux Noir', character_ig: 'margauxnoir', applicant_name: 'Jess', email: 'jess@example.com', lounge_bio: 'Paris by way of Peckham. I only do the left side of my face.', photo_ops: ['step_repeat', 'midnight_table'], open_to: ['selfie'], outfit: gown('#2a2326', '#070606'), guest_rsvp: 'attending', lounge_key_at: t(29), lounge_seen_at: t(3), lounge_muted: false, reel_opt_in: true, comfort: ['arm-around'] },
   { id: 'g3', character_name: 'Ivy Calder', character_ig: 'ivycalder.ai', applicant_name: 'Priya', email: 'priya@example.com', lounge_bio: 'Liquid silver slip, zero regrets. Will absolutely cry at midnight.', photo_ops: ['arrivals', 'photo_booth', 'morning_after'], open_to: ['selfie', 'photo_booth'], outfit: gown('#e7e9ee', '#8d9198'), guest_rsvp: 'attending', lounge_key_at: t(28), lounge_seen_at: t(1), lounge_muted: false, reel_opt_in: false, comfort: ['hug', 'arm-around'] },
   { id: 'g4', character_name: 'Delphine Rose', character_ig: 'delphinerose', applicant_name: 'Mo', email: 'mo@example.com', lounge_bio: 'Cherry red satin. Looking for a booth buddy who can keep a straight face.', photo_ops: ['photo_booth', 'midnight_table'], open_to: ['photo_booth'], outfit: gown('#a3162a', '#3b0a12'), guest_rsvp: null, lounge_key_at: t(20), lounge_seen_at: null, lounge_muted: false, reel_opt_in: true, comfort: ['hands-off'] },
@@ -73,6 +73,7 @@ export function demoLounge() {
       if (action === 'rsvp') me().guest_rsvp = b.answer
       if (action === 'profile') for (const k of ['portrait', 'outfit', 'open_to']) if (b[k] !== undefined) me()[k] = b[k]
       if (action === 'profile' && b.bio !== undefined) me().lounge_bio = b.bio
+      if (action === 'profile' && b.shot) { const sh = { ...(me().shots || {}) }; if (b.shot.path) sh[b.shot.op] = b.shot.path; else delete sh[b.shot.op]; me().shots = sh }
       if (action === 'pair') {
         store.pairs = store.pairs.filter((p) => !(p.from_guest === ME && p.to_guest === b.to && p.photo_op === b.photo_op))
         store.pairs.unshift({ id: id('pr'), from_guest: ME, to_guest: b.to, photo_op: b.photo_op, note: b.note || '', status: 'pending', done_by: [], created_at: now(), updated_at: now() })
@@ -117,7 +118,7 @@ export function demoBackstage() {
         p.people = b.guest_ids.map((x) => p.people.find((y) => y.guest_id === x) || { guest_id: x, status: 'awaiting', note: '' })
       }
       if (action === 'proof_archive') store.proofs.find((x) => x.id === b.id).archived_at = b.archived ? now() : null
-      if (action === 'clear_card') { if (b.field === 'bio') g(b.id).lounge_bio = ''; else g(b.id)[b.field] = null }
+      if (action === 'clear_card') { if (b.field === 'bio') g(b.id).lounge_bio = ''; else if (b.field.startsWith('shot:')) { const sh = { ...(g(b.id).shots || {}) }; delete sh[b.field.slice(5)]; g(b.id).shots = sh } else g(b.id)[b.field] = null }
       return wait({ ok: true })
     },
   }

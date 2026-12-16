@@ -81,7 +81,7 @@ How it's locked down:
 
 Preview: add `?demo` to either URL for sample data (nothing is saved).
 
-Setup: run `supabase/migrations/003_lounge.sql`, then `004_find_friends.sql`, in the myiprefinery SQL editor once. No new Vercel variables.
+Setup: run `supabase/migrations/003_lounge.sql`, then `004_find_friends.sql` and `005_lounge_shots.sql`, in the myiprefinery SQL editor once. No new Vercel variables.
 
 ## After the event
 

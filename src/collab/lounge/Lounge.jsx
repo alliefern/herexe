@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './lounge.css'
-import { EVENT, KIT, TIMELINE, PHOTO_OPS, PAIR_KINDS, OP_NAME, LOUNGE_RULES } from '../content'
+import { EVENT, KIT, KIT_CONTENTS, TIMELINE, PHOTO_OPS, PAIR_KINDS, OP_NAME, LOUNGE_RULES } from '../content'
 import { loungeClient, takeKeyFromLink, forgetKey, forceDemo, ago, initials } from './api'
 
 const TABS = [
@@ -126,104 +126,135 @@ function countdown(now) {
 function ToDo({ data, byId, waiting, go, act }) {
   const now = useNow()
   const [open, setOpen] = useState(false)
+  const [detail, setDetail] = useState(null)
   const me = data.me
   const atTable = me.photo_ops.includes('midnight_table')
   const other = (p) => byId[p.from_guest === me.id ? p.to_guest : p.from_guest]
   const shots = data.pairs.filter((p) => p.status === 'accepted' && (p.from_guest === me.id || p.to_guest === me.id))
   const asks = data.pairs.filter((p) => p.to_guest === me.id && p.status === 'pending')
-  const proofsDone = data.proofs.length > 0 && waiting === 0
   const posted = now >= Date.parse(EVENT.dropAt) + 36 * 3600000
   const ig = EVENT.hostIg
-  const jump = (k) => { setOpen(false); go(k) }
+  const jump = (k) => { setDetail(null); setOpen(false); go(k) }
+  const myOps = PHOTO_OPS.filter(([k]) => k !== 'midnight_table' && me.photo_ops.includes(k))
+  const added = myOps.filter(([k]) => me.shots?.[k]).length
 
+  // One line each. Tap a line for the details and buttons.
   const items = []
-  // Requests waiting on this guest: answer right here.
   for (const p of asks) {
+    const name = other(p)?.character_name
     items.push({
-      key: 'ask' + p.id, hot: true, tag: 'Your call',
-      title: `${other(p)?.character_name} wants a ${p.photo_op === 'selfie' ? 'selfie' : 'photo booth shot'} with you`,
-      body: p.note ? `“${p.note}”` : null,
-      buttons: [
-        ['Yes, let’s', () => act('pair_answer', { id: p.id, answer: 'accepted' }, 'It’s a date. It’s on your list.')],
+      key: 'ask' + p.id, title: `Reply to ${name}`,
+      body: <><p>{name} wants {kindWord(p.photo_op)} with you.</p>{p.note && <p className="lx-quote">“{p.note}”</p>}</>,
+      actions: [
+        ['Yes, let’s', () => act('pair_answer', { id: p.id, answer: 'accepted' }, 'It’s on your list.')],
         ['Not this time', () => act('pair_answer', { id: p.id, answer: 'declined' }, 'Declined, politely.'), 'ghost'],
       ],
     })
   }
-  // Every shot both of you said yes to gets its own line, ticked off when you've made it.
   for (const p of shots) {
     const done = (p.done_by || []).includes(me.id)
+    const flip = () => act('pair_done', { id: p.id, done: !done }, done ? 'Back on the list.' : 'Ticked off.')
     items.push({
-      key: 'shot' + p.id, done, tag: done ? 'Made it' : OP_NAME[p.photo_op],
-      title: `Make your ${p.photo_op === 'selfie' ? 'selfie' : 'photo booth shot'} with ${other(p)?.character_name}`,
-      body: done ? 'Saved and ready to post on the night.' : 'Generate it in your outfits and keep it ready to post on the night.',
-      buttons: [[done ? 'Not yet, untick' : 'I made it', () => act('pair_done', { id: p.id, done: !done }, done ? 'Back on the list.' : 'Gorgeous. Ticked off.'), done ? 'link' : 'ghost']],
+      key: 'shot' + p.id, done, tick: flip,
+      title: `${p.photo_op === 'selfie' ? 'Selfie' : 'Photo booth'} with ${other(p)?.character_name}`,
+      body: <p>Make it in your outfits and save it for the night.</p>,
+      actions: [[done ? 'Not made yet' : 'I made it', flip, done ? 'ghost' : '']],
     })
   }
   if (!shots.length && !asks.length) {
     items.push({
-      key: 'friends', tag: 'Optional',
-      title: 'Find your photo friends',
-      body: 'Have a look around Find friends and ask someone for a selfie or a photo booth shot. When you both say yes, it lands on this list.',
-      links: [['friends', 'Find friends']],
+      key: 'friends', title: 'Find your photo friends',
+      body: <p>Optional. Ask another guest for a selfie or a photo booth shot. When you both say yes, it lands on this list.</p>,
+      actions: [['Go to Find friends', () => jump('friends')]],
+    })
+  }
+  if (myOps.length) {
+    items.push({
+      key: 'ops', done: added === myOps.length, title: 'Add your photo op shots',
+      body: <p>Optional. One shot per moment ({added} of {myOps.length} added). Kate uses them in the New Year’s Day roundup.</p>,
+      actions: [['Go to my photo ops', () => jump('invite')]],
+    })
+  }
+  if (atTable || data.proofs.length) {
+    items.push({
+      key: 'approve', done: data.proofs.length > 0 && waiting === 0,
+      title: waiting > 0 ? `Approve ${waiting} photo${waiting > 1 ? 's' : ''} with Kate` : 'Approve your photos with Kate',
+      body: <p>{waiting > 0 ? 'Your group photos with Kate are ready. Say yes or ask for changes.'
+        : data.proofs.length ? 'All answered. We’ll email you if a new version comes in.'
+        : 'You’re at Kate’s table. We’ll email you when your photos are ready (29 to 30 December).'}</p>,
+      actions: waiting > 0 ? [['Review them', () => jump('approve')]] : [],
     })
   }
   items.push({
-    key: 'approve', done: proofsDone, hot: waiting > 0,
-    tag: waiting > 0 ? `${waiting} waiting` : proofsDone ? 'All answered' : atTable ? 'Nothing yet' : 'If picked',
-    title: 'Approve your photos with Kate',
-    body: waiting > 0
-      ? 'Your group photos with Kate are in. Have a look and give them your yes, or ask for changes.'
-      : proofsDone
-        ? 'Every photo has your answer. If a new version comes in, we’ll email you.'
-        : atTable
-          ? 'You’re at Kate’s table. We’ll email you when your group photos are ready on 29 to 30 December. Nothing to do until then.'
-          : 'Only for Kate’s table. If your name is pulled on 22 December, we’ll email you when your photos are ready. Nothing to do until then.',
-    links: waiting > 0 ? [['approve', 'Review them']] : [],
-  })
-  items.push({
-    key: 'post', done: posted, tag: '31 Dec',
-    title: 'Post your New Year’s Eve look',
-    body: <>Post at midnight US Eastern if you can (5 AM UK on 1 January), or any time on New Year’s Day. Tag <a href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer">@{ig}</a>, add {EVENT.hashtag} and label it as AI.</>,
+    key: 'post', done: posted, title: `Post your look and tag @${ig}`,
+    body: <>
+      <p>At midnight US Eastern if you can (5 AM UK on 1 January), or any time on New Year’s Day.</p>
+      <p>Tag <a href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer">@{ig}</a>, add {EVENT.hashtag} and label it as AI.</p>
+    </>,
   })
   const left = items.filter((i) => !i.done).length
-  const hot = items.filter((i) => i.hot).length
+  const shown = detail && items.find((i) => i.key === detail)
 
   return (
     <aside className={'lx-todo' + (open ? ' open' : '')} aria-label="Your to-do">
       <button className="lx-todo-bar" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <span><b>{countdown(now)}</b><small>{hot ? `${hot} thing${hot > 1 ? 's' : ''} waiting for you` : 'Your to-do · nothing due right now'}</small></span>
-        <i aria-hidden="true">{open ? '×' : left}</i>
+        <span><b>{countdown(now)}</b><small>Your to-do · {left} left</small></span>
+        <i aria-hidden="true">{open ? '×' : '›'}</i>
       </button>
       <div className="lx-todo-in">
-        <p className="cx-eyebrow">The countdown is on</p>
-        <h2 className="lx-todo-h">{countdown(now)}</h2>
-        <p className="lx-todo-when">{EVENT.dropLabel}</p>
-        <p className="lx-todo-calm">{hot ? 'Something needs your answer. Everything else can wait.' : 'Nothing is due right now. Here’s the whole job, start to finish.'}</p>
-        <h3 className="lx-todo-sub">Your to-do</h3>
-        <ol className="lx-todo-list">
-          {items.map((it, n) => (
-            <li key={it.key} className={(it.done ? 'done' : '') + (it.hot ? ' hot' : '')}>
-              <span className="lx-todo-num" aria-hidden="true">{it.done ? '✓' : n + 1}</span>
-              <div>
-                <p className="lx-todo-t">{it.title} <em>{it.tag}</em></p>
-                {it.body && <p className="lx-todo-b">{it.body}</p>}
-                {(it.links?.length > 0 || it.buttons?.length > 0) && (
-                  <p className="lx-todo-go">
-                    {it.links?.map(([k, l]) => <button key={k} className="lx-link" onClick={() => jump(k)}>{l}</button>)}
-                    {it.buttons?.map(([l, fn, kind]) => <button key={l} className={kind === 'link' ? 'lx-link' : 'cx-btn xs' + (kind === 'ghost' ? ' ghost' : '')} onClick={fn}>{l}</button>)}
-                  </p>
-                )}
-              </div>
+        <div className="lx-todo-head">
+          <p className="lx-gold">The countdown is on</p>
+          <h2 className="lx-todo-h">{countdown(now)}</h2>
+          <p className="lx-todo-when">{EVENT.dropLabel}</p>
+        </div>
+        <h3 className="lx-todo-sub">Your to-do <span>{left} left</span></h3>
+        <ul className="lx-check">
+          {items.map((it) => (
+            <li key={it.key} className={it.done ? 'done' : ''}>
+              {it.tick
+                ? <button className="lx-box" onClick={it.tick} aria-label={it.done ? `Untick ${it.title}` : `Tick ${it.title}`} aria-pressed={!!it.done}>{it.done ? '✓' : ''}</button>
+                : <span className="lx-box" aria-hidden="true">{it.done ? '✓' : ''}</span>}
+              <button className="lx-check-t" onClick={() => setDetail(it.key)}>{it.title}<span aria-hidden="true">›</span></button>
             </li>
           ))}
-        </ol>
-        <div className="lx-todo-after">
-          <h3 className="lx-todo-sub">After the party</h3>
-          <p>Every guest gets a roundup photo on New Year’s Day. Bring your best look, because the standouts might get featured in Best Dressed and the New Year superlatives.</p>
-        </div>
+        </ul>
       </div>
       {open && <div className="lx-todo-scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
+      {shown && (
+        <Modal onClose={() => setDetail(null)} label={shown.title} small>
+          <p className="lx-gold">Your to-do</p>
+          <h2 className="lx-h2">{shown.title}</h2>
+          <div className="lx-detail">{shown.body}</div>
+          {shown.actions?.length > 0 && (
+            <div className="cx-actions">
+              {shown.actions.map(([l, fn, kind]) => (
+                <button key={l} className={'cx-btn sm' + (kind === 'ghost' ? ' ghost' : '')} onClick={async () => { await fn(); setDetail(null) }}>{l}</button>
+              ))}
+            </div>
+          )}
+        </Modal>
+      )}
     </aside>
+  )
+}
+
+// A centred popup (native <dialog>): Esc, the × and a click outside all close it.
+function Modal({ onClose, label, small, children }) {
+  const ref = useRef()
+  useEffect(() => {
+    const d = ref.current
+    d.showModal()
+    const esc = (e) => { e.preventDefault(); onClose() }
+    d.addEventListener('cancel', esc)
+    return () => d.removeEventListener('cancel', esc)
+  }, [])
+  return (
+    <dialog ref={ref} className={'lx-sheet' + (small ? ' small' : '')} onClick={(e) => { if (e.target === ref.current) onClose() }} aria-label={label}>
+      <div className="lx-sheet-in">
+        <button className="lx-sheet-x" onClick={onClose} aria-label="Close">×</button>
+        {children}
+      </div>
+    </dialog>
   )
 }
 
@@ -254,60 +285,109 @@ function Door({ state }) {
 // ─────────────────────────────────────────────────────────────
 function Invitation({ data, act, client, say }) {
   const me = data.me
-  const booked = PHOTO_OPS.filter(([k]) => me.photo_ops.includes(k))
+  const ops = PHOTO_OPS.filter(([k]) => k !== 'midnight_table' && me.photo_ops.includes(k))
+  const atTable = me.photo_ops.includes('midnight_table')
   return (
     <>
-      <section className="lx-invite">
-        <p className="cx-eyebrow">Your invitation</p>
-        <p className="lx-script">Kate Francis requests the pleasure of</p>
-        <h1 className="lx-h1">{me.character_name}</h1>
-        <p className="lx-script">at {EVENT.name}, New Year’s Eve. Black tie, {EVENT.theme}.</p>
-        <dl className="lx-status">
-          <div><dt>Guest list</dt><dd><span className="lx-pill ok">Confirmed</span></dd></div>
-          <div>
-            <dt>Your reply</dt>
-            <dd>
-              {me.guest_rsvp === 'attending' ? <span className="lx-pill ok">Attending</span>
-                : me.guest_rsvp === 'not_attending' ? <span className="lx-pill no">Can’t make it</span>
-                : <span className="lx-pill wait">Waiting on you</span>}
-            </dd>
-          </div>
-        </dl>
-        <div className="cx-actions">
-          <button className="cx-btn sm" disabled={me.guest_rsvp === 'attending'} onClick={() => act('rsvp', { answer: 'attending' }, 'See you on the carpet.')}>I’ll be there</button>
-          <button className="cx-btn sm ghost" disabled={me.guest_rsvp === 'not_attending'} onClick={() => act('rsvp', { answer: 'not_attending' }, 'Noted. We’ll miss you.')}>Can’t make it</button>
+      <section className="lx-invbar">
+        <span className="lx-seal sm" aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
+        <p>
+          <span className="lx-invbar-k">Kate Francis requests the pleasure of</span>
+          <b>{me.character_name}</b>
+          <span className="lx-invbar-s">New Year’s Eve · Black tie, {EVENT.theme}</span>
+        </p>
+        <div className="lx-seg" role="group" aria-label="Your reply">
+          <button className={me.guest_rsvp === 'attending' ? 'on' : ''} aria-pressed={me.guest_rsvp === 'attending'} onClick={() => act('rsvp', { answer: 'attending' }, 'See you on the carpet.')}>
+            {me.guest_rsvp === 'attending' ? '✓ Confirmed' : 'Confirm'}
+          </button>
+          <button className={me.guest_rsvp === 'not_attending' ? 'on no' : ''} aria-pressed={me.guest_rsvp === 'not_attending'} onClick={() => act('rsvp', { answer: 'not_attending' }, 'Noted. We’ll miss you.')}>Can’t make it</button>
         </div>
-        {me.guest_rsvp === 'not_attending' && (
-          <p className="cx-fine">Changed your mind? Hit “I’ll be there” any time before 23 December and you’re back in.</p>
-        )}
       </section>
 
-      <section>
-        <h2 className="lx-h2">Your photo ops</h2>
-        {booked.length ? (
-          <ul className="lx-ops">
-            {booked.map(([k, name, blurb]) => (
-              <li key={k}><span className="lx-op-name">{name}</span><span>{blurb}</span></li>
-            ))}
-          </ul>
-        ) : (
-          <p className="lx-lede sm">Pick your moments in Find friends, and shoot them your way.</p>
-        )}
-        <p className="cx-fine">Want a selfie or a photo booth shot with someone? Set up your card and ask them in <b>Find friends</b>.</p>
+      <section className="lx-block">
+        <div className="lx-block-h">
+          <p className="lx-gold">Your photo ops</p>
+          <h1 className="lx-h1 md">Add your best shot from each moment.</h1>
+          <p className="lx-sub">Optional. Kate uses them in the New Year’s Day roundup.</p>
+        </div>
+        <div className="lx-opgrid">
+          {ops.map(([k, name, blurb]) => <OpTile key={k} op={k} name={name} blurb={blurb} url={me.shots?.[k]} me={me} act={act} client={client} say={say} />)}
+          <article className={'lx-op table' + (atTable ? ' in' : '')}>
+            <div className="lx-op-pic"><span className="lx-op-seat">{atTable ? '✓' : '5'}</span></div>
+            <h3>Kate’s table</h3>
+            <p>{atTable ? 'You’re at the table. Kate sends your group photos to approve.' : 'Five names, picked at random on 22 December.'}</p>
+          </article>
+        </div>
       </section>
 
-      <section>
-        <h2 className="lx-h2">What happens next</h2>
-        <ol className="cx-timeline">
-          {TIMELINE.slice(1).map(([when, what]) => <li key={when}><span>{when}</span>{what}</li>)}
+      <section className="lx-block">
+        <p className="lx-gold">What happens next</p>
+        <ol className="lx-steps">
+          {TIMELINE.slice(1).map(([when, what]) => (
+            <li key={when}><span>{when}</span><p>{when === 'Until 31 Dec' ? <>Find your collaborations in <b>Find friends</b> and check your to-do list <span className="lx-desk">on the right</span><span className="lx-phone">in the bar at the bottom</span>.</> : what}</p></li>
+          ))}
         </ol>
-        <div className="cx-actions">
-          <a className="cx-btn sm ghost" href="/collab/kit">Open the guest kit</a>
-          {KIT.cameoPackUrl && <a className="cx-btn sm ghost" href={KIT.cameoPackUrl} target="_blank" rel="noreferrer">Kate cameo pack</a>}
+      </section>
+
+      <section className="lx-block">
+        <div className="lx-block-h">
+          <p className="lx-gold">Guest kit</p>
+          <h2 className="lx-h2">Everything you need to make your photos match the party.</h2>
         </div>
-        <p className="cx-fine">Dress code: {EVENT.dressCode} Make sure @{me.character_ig} is a public account so it can be added as a collaborator.</p>
+        <ul className="lx-kit">
+          {KIT_CONTENTS.map(([name, what, linkKey]) => (
+            <li key={name}>
+              <b>{name}</b>
+              <span>{what}</span>
+              {linkKey && !KIT[linkKey] && <em>Coming soon</em>}
+            </li>
+          ))}
+        </ul>
+        <div className="cx-actions"><a className="cx-btn sm" href="/collab/kit">Open the guest kit</a></div>
+        <p className="lx-sub">Dress code: black tie, {EVENT.theme}. Keep @{me.character_ig} public so Kate can tag you.</p>
       </section>
     </>
+  )
+}
+
+// One photo op: their shot (or an empty slot), with the house-rules tick before it uploads.
+function OpTile({ op, name, blurb, url, me, act, client, say }) {
+  const [file, setFile] = useState(null)
+  const [attest, setAttest] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const pick = useRef()
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview])
+  async function save() {
+    setBusy(true)
+    try {
+      const path = await client.upload('shot', file)
+      if (await act('profile', { shot: { op, path }, attest }, `${name}: added.`)) { setFile(null); setAttest(false) }
+    } catch (e) { say(e.message) }
+    setBusy(false)
+  }
+  return (
+    <article className={'lx-op' + (url ? ' in' : '')}>
+      <button className="lx-op-pic" onClick={() => pick.current.click()} disabled={me.muted} aria-label={`${url ? 'Change' : 'Add'} your ${name} shot`}>
+        {preview ? <img src={preview} alt="" /> : url ? <img src={url} alt="" /> : <span className="lx-op-add">+ Add your shot</span>}
+      </button>
+      <input ref={pick} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) { setFile(f); setAttest(false) } }} />
+      <h3>{name}</h3>
+      {file ? (
+        <div className="lx-op-ok">
+          <label className="cx-check sm">
+            <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} />
+            <span>My photorealistic AI character, clearly 18+, no real person’s face, not Kate.</span>
+          </label>
+          <div className="lx-row">
+            <button className="cx-btn xs" disabled={!attest || busy} onClick={save}>{busy ? 'Uploading…' : 'Use it'}</button>
+            <button className="lx-link" onClick={() => setFile(null)}>Cancel</button>
+          </div>
+        </div>
+      ) : (
+        <p>{url ? <button className="lx-link" onClick={() => act('profile', { shot: { op, path: null } }, 'Removed.')}>Remove</button> : blurb}</p>
+      )}
+    </article>
   )
 }
 
@@ -344,8 +424,8 @@ function CardEditor({ me, act, client, say }) {
 
   return (
     <section className="lx-mycard">
-      <h2 className="lx-h2">Your card</h2>
-      <p className="lx-lede sm">This is what other guests see. Nothing from your RSVP is shared: no refs, no emails.</p>
+      <p className="lx-gold">Your card</p>
+      <p className="lx-sub">What other guests see. Nothing from your RSVP is shared.</p>
       <div className="lx-card-edit">
         {slot('portrait', 'Character photo', me.portrait)}
         {slot('outfit', 'Your outfit', me.outfit)}
@@ -404,17 +484,13 @@ function Approvals({ data, byId, act }) {
   return (
     <>
       <section>
-        <p className="cx-eyebrow">For your approval</p>
-        <h1 className="lx-h1">Nothing posts without your yes.</h1>
-        <p className="lx-lede">
-          If you’re at Kate’s table, your group photos with Kate land here. Approve them, ask for changes, or pull them. A photo with more than one
-          guest only goes up when everyone in it has said yes. You can pull your approval any time, even after it’s live.
-        </p>
-        <p className="lx-label-note"><span>AI</span> Every photo is labelled as AI-generated when it posts. Sponsored looks also carry a paid partnership tag.</p>
+        <p className="lx-gold">For your approval</p>
+        <h1 className="lx-h1 md">Nothing posts without your yes.</h1>
+        <p className="lx-sub">Kate’s table photos land here. Everyone in a photo has to approve it, and you can pull yours any time. Every photo is labelled as AI.</p>
       </section>
       {!proofs.length && (
         <section className="lx-empty">
-          <p className="lx-lede sm">Nothing to approve. If Kate pulls your name for her table on 22 December, your group photos land here on 29 and 30 December.</p>
+          <p className="lx-sub">Nothing to approve yet.</p>
         </section>
       )}
       <div className="lx-proofs">
@@ -496,19 +572,16 @@ function Friends({ data, byId, act, client, say }) {
   return (
     <>
       <section>
-        <p className="cx-eyebrow">Find friends</p>
-        <h1 className="lx-h1">Who’s on the list.</h1>
-        <p className="lx-lede">
-          Everyone here is confirmed. Tap a guest to see their look, then ask for a selfie or a photo booth shot. When you both say yes,
-          it goes on your to-do list so you can make it before the night.
-        </p>
+        <p className="lx-gold">Find friends</p>
+        <h1 className="lx-h1 md">Who’s on the list.</h1>
+        <p className="lx-sub">Tap a guest to see their look and ask to shoot. Yes from both of you puts it on your to-do list.</p>
       </section>
 
       <CardEditor me={me} act={act} client={client} say={say} />
 
       {incoming.length > 0 && (
         <section className="lx-asks">
-          <h2 className="lx-h2">Asking for you</h2>
+          <p className="lx-gold">Asking for you</p>
           {incoming.map((p) => (
             <div key={p.id} className="lx-ask">
               <button className="lx-face-btn" onClick={() => setOpenId(p.from_guest)} aria-label={`See ${byId[p.from_guest]?.character_name}’s card`}><Face g={byId[p.from_guest]} size={44} /></button>
@@ -526,7 +599,7 @@ function Friends({ data, byId, act, client, say }) {
       )}
 
       <section>
-        <h2 className="lx-h2">The guest list</h2>
+        <p className="lx-gold">The guest list</p>
         <div className="lx-guests">
           {others.map((g) => <GuestTile key={g.id} g={g} me={me} pairs={data.pairs} onOpen={() => setOpenId(g.id)} />)}
           {!others.length && <p className="lx-lede sm">You’re the first one here. Fashionably early. The others arrive as they RSVP.</p>}
@@ -570,21 +643,11 @@ function GuestTile({ g, me, pairs, onOpen }) {
 function GuestSheet({ g, me, pairs, act, onClose }) {
   const [kind, setKind] = useState(null)
   const [note, setNote] = useState('')
-  const ref = useRef()
-  useEffect(() => {
-    const d = ref.current
-    d.showModal()
-    const esc = (e) => { e.preventDefault(); onClose() }
-    d.addEventListener('cancel', esc)
-    return () => d.removeEventListener('cancel', esc)
-  }, [])
   const offers = PAIR_KINDS.filter(([k]) => g.open_to.includes(k))
   const away = g.guest_rsvp === 'not_attending'
 
   return (
-    <dialog ref={ref} className="lx-sheet" onClick={(e) => { if (e.target === ref.current) onClose() }} aria-label={`${g.character_name}’s card`}>
-      <div className="lx-sheet-in">
-        <button className="lx-sheet-x" onClick={onClose} aria-label="Close">×</button>
+    <Modal onClose={onClose} label={`${g.character_name}’s card`}>
         <div className="lx-sheet-pics">
           <figure>{g.portrait ? <img src={g.portrait} alt={`${g.character_name}, character photo`} /> : <span className="lx-guest-ph">{initials(g.character_name)}</span>}<figcaption>The character</figcaption></figure>
           <figure>{g.outfit ? <img src={g.outfit} alt={`${g.character_name}’s outfit`} /> : <span className="lx-guest-ph sm">Outfit coming soon</span>}<figcaption>The outfit</figcaption></figure>
@@ -626,8 +689,7 @@ function GuestSheet({ g, me, pairs, act, onClose }) {
               {!me.open_to.length && <p className="cx-fine">Tip: switch on selfies or photo booth on your own card so people can ask you back.</p>}
             </div>
           )}
-      </div>
-    </dialog>
+    </Modal>
   )
 }
 

@@ -8,7 +8,7 @@
 import { json } from './_lib/clients.js'
 import { db, EVENT, UUID, configured } from './_lib/collab.js'
 import {
-  PAIR_KINDS, LOUNGE_BUCKET, clean, exists, guestFor, okImage, readJson, signedUpload, signedViews,
+  PAIR_KINDS, SHOT_OPS, LOUNGE_BUCKET, clean, exists, guestFor, okImage, readJson, signedUpload, signedViews,
 } from './_lib/lounge.js'
 
 const NOPE = () => json({ error: 'That link isn’t valid any more. Check your latest email from us, or reply to it and we’ll sort you out.' }, 401)
@@ -57,7 +57,9 @@ export async function GET(request) {
     }).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))
   }
 
+  const myShots = me.lounge_shots || {}
   const urls = await signedViews([
+    ...Object.values(myShots),
     ...guests.map((g) => g.lounge_portrait),
     ...guests.map((g) => g.lounge_outfit),
     ...proofs.map((p) => p.image_path),
@@ -77,6 +79,7 @@ export async function GET(request) {
       portrait: urls[me.lounge_portrait] || null,
       outfit: urls[me.lounge_outfit] || null,
       open_to: me.lounge_open_to || [],
+      shots: Object.fromEntries(Object.entries(myShots).map(([k, v]) => [k, urls[v] || null])),
       muted: me.lounge_muted,
       reel_opt_in: me.reel_opt_in,
     },
@@ -134,6 +137,21 @@ export async function POST(request) {
         patch[col] = b[field]
         if (me[col]) old.push(me[col])
       }
+      // Their shot for one photo op (for the roundup). shot: { op, path } to set, { op, path: null } to remove.
+      if (b.shot !== undefined) {
+        const op = b.shot?.op
+        if (!SHOT_OPS.includes(op)) return json({ error: 'Bad request.' }, 400)
+        const shots = { ...(me.lounge_shots || {}) }
+        if (shots[op]) old.push(shots[op])
+        if (b.shot.path === null) delete shots[op]
+        else {
+          if (me.lounge_muted) return muted()
+          if (!String(b.shot.path).startsWith(`shots/${me.id}/`) || !(await exists(b.shot.path))) return json({ error: 'Bad request.' }, 400)
+          if (!b.attest) return json({ error: 'Tick the house rules box first.' }, 400)
+          shots[op] = b.shot.path
+        }
+        patch.lounge_shots = shots
+      }
       const { error } = await sb.from('collab_applications').update(patch).eq('id', me.id)
       if (error) return fail()
       if (old.length) await sb.storage.from(LOUNGE_BUCKET).remove(old)
@@ -143,8 +161,9 @@ export async function POST(request) {
     // Signed upload URL for a portrait or a lounge photo. Files land in this guest's own folder.
     case 'upload': {
       if (me.lounge_muted) return muted()
-      if (!['portrait', 'outfit'].includes(b.kind) || !okImage(b)) return json({ error: 'Photos need to be JPG, PNG or WebP and under 15 MB.' }, 400)
-      const up = await signedUpload(`${b.kind === 'portrait' ? 'portraits' : 'outfits'}/${me.id}`, b.type)
+      const folder = { portrait: 'portraits', outfit: 'outfits', shot: 'shots' }[b.kind]
+      if (!folder || !okImage(b)) return json({ error: 'Photos need to be JPG, PNG or WebP and under 15 MB.' }, 400)
+      const up = await signedUpload(`${folder}/${me.id}`, b.type)
       return up ? json(up) : fail('Uploads are having a moment. Try again in a minute.')
     }
 

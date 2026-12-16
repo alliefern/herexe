@@ -202,6 +202,19 @@ function GuestRow({ g, act }) {
             <p className="cx-fine">Up for: {(g.open_to || []).map((k) => OP_NAME[k]).join(', ') || 'nothing yet'}</p>
           </div>
         </div>
+        {Object.keys(g.shots || {}).length > 0 && (
+          <>
+            <span className="lx-k">Their photo op shots (for the roundup)</span>
+            <div className="lx-card-mod">
+              {Object.entries(g.shots).map(([op, url]) => (
+                <figure key={op}>
+                  {url ? <img src={url} alt={`${g.character_name}, ${OP_NAME[op]}`} /> : <span>Missing</span>}
+                  <figcaption>{OP_NAME[op]}<button className="lx-link" onClick={() => confirm(`Take down ${g.character_name}’s ${OP_NAME[op]} shot? It’s deleted for good.`) && act('clear_card', { id: g.id, field: 'shot:' + op }, 'Taken down.')}>Take down</button></figcaption>
+                </figure>
+              ))}
+            </div>
+          </>
+        )}
       </div>
       <div>
         <span className="lx-k">Photo ops</span>
