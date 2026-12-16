@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import { EVENT, OUTFIT_VIBES, KNOWS_KATE, COMFORT, TIMELINE } from './content'
 import { downloadStoryCard } from './storyCard'
 
@@ -85,28 +86,44 @@ const STEPS = [
 
 const first = (name, fallback = 'darling') => (name || '').trim().split(/\s+/)[0] || fallback
 
+// Motion: one easing for the whole party, a long soft settle.
+const EASE = [0.19, 1, 0.22, 1]
+const screenFx = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.6, ease: EASE } },
+  exit: { opacity: 0, transition: { duration: 0.25, ease: 'easeIn' } },
+}
+// Questions slide in the direction you're travelling, with their parts arriving one after another.
+const qFx = {
+  enter: (d) => ({ opacity: 0, y: d * 48 }),
+  center: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE, staggerChildren: 0.06 } },
+  exit: (d) => ({ opacity: 0, y: d * -32, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }),
+}
+const partFx = {
+  enter: { opacity: 0, y: 14 },
+  center: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
+}
+
 export default function Apply() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <Flow />
+    </MotionConfig>
+  )
+}
+
+function Flow() {
   const [form, setForm] = useState(blank)
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
   const [error, setError] = useState('')
   const [state, setState] = useState('form') // form | bounced | sending | done | preview
   const [progress, setProgress] = useState('')
-  const stageRef = useRef(null)
   const autoTimer = useRef(null)
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
   const total = STEPS.length
   const cur = STEPS[step]
-
-  // Focus the first input on each new question, like Typeform does (not on touch screens,
-  // where it would throw the keyboard up over the question).
-  useEffect(() => {
-    const hasChoices = stageRef.current?.querySelector('.tf-choices')
-    const el = !hasChoices && stageRef.current?.querySelector('input[type=text], input[type=email], textarea')
-    if (el && matchMedia('(pointer: fine)').matches) el.focus({ preventScroll: true })
-    else stageRef.current?.focus({ preventScroll: true })
-  }, [step, state])
 
   useEffect(() => () => clearTimeout(autoTimer.current), [])
 
@@ -129,7 +146,7 @@ export default function Apply() {
   }
   const back = () => step > 1 && go(step - 1)
 
-  // Single-choice questions move on by themselves after a beat.
+  // Single-choice questions move on by themselves after a beat, so the tick registers first.
   const autoNext = (patch) => {
     set(patch)
     clearTimeout(autoTimer.current)
@@ -137,7 +154,7 @@ export default function Apply() {
       setError('')
       setDir(1)
       setStep((s) => Math.min(s + 1, total - 1))
-    }, 380)
+    }, 420)
   }
 
   const onKeyDown = (e) => {
@@ -184,48 +201,95 @@ export default function Apply() {
     }
   }
 
-  if (state === 'bounced') return <Bounced onBack={() => { setState('form'); set({ door: blank.door }) }} />
-  if (state === 'done' || state === 'preview') return <Done form={form} preview={state === 'preview'} />
-  if (cur.id === 'welcome') return <Welcome onStart={() => go(1)} />
-
+  const screen = state === 'bounced' ? 'bounced' : state === 'done' || state === 'preview' ? 'done' : cur.id === 'welcome' ? 'welcome' : 'form'
   const q = typeof cur.q === 'function' ? cur.q(form) : cur.q
   const note = typeof cur.note === 'function' ? cur.note(form) : cur.note
   const isLast = step === total - 1
 
   return (
-    <main className="tf" onKeyDown={onKeyDown}>
-      <div className="tf-bar" aria-hidden="true"><span style={{ width: `${(step / (total - 1)) * 100}%` }} /></div>
-      <header className="tf-top">
-        <span className="tf-name">{EVENT.name}</span>
-        <span className="tf-count">{step} / {total - 1}</span>
-      </header>
-
-      <form className="tf-stage" noValidate onSubmit={(e) => { e.preventDefault(); next() }} aria-busy={state === 'sending'}>
-        <input className="cx-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website"
-          value={form.website} onChange={(e) => set({ website: e.target.value })} />
-        <section ref={stageRef} tabIndex={-1} key={cur.id} className={'tf-q ' + (dir > 0 ? 'up' : 'down')} aria-labelledby="tf-h">
-          <p className="tf-num">{step}<span aria-hidden="true">→</span></p>
-          <h1 id="tf-h" className="tf-h">{q}</h1>
-          {note && <p className="tf-note">{note}</p>}
-          <div className="tf-body">
-            <StepBody id={cur.id} form={form} set={set} setError={setError} autoNext={autoNext} />
+    <AnimatePresence mode="wait">
+      {screen === 'bounced' && <Bounced key="bounced" onBack={() => { setState('form'); set({ door: blank.door }) }} />}
+      {screen === 'done' && <Done key="done" form={form} preview={state === 'preview'} />}
+      {screen === 'welcome' && <Welcome key="welcome" onStart={() => go(1)} />}
+      {screen === 'form' && (
+        <motion.main key="form" className="tf" onKeyDown={onKeyDown} {...screenFx}>
+          <div className="tf-bar" aria-hidden="true">
+            <motion.span initial={false} animate={{ scaleX: step / (total - 1) }} transition={{ type: 'spring', stiffness: 120, damping: 24 }} />
           </div>
-          <p className="tf-error" role="alert" aria-live="assertive">{error}</p>
-          <div className="tf-ok">
-            <button type="submit" className="cx-btn" disabled={state === 'sending'}>
-              {state === 'sending' ? progress : isLast ? 'Send my request' : 'OK'}
-            </button>
-            {state !== 'sending' && <span className="tf-hint">press <b>Enter ↵</b></span>}
-          </div>
-        </section>
-      </form>
+          <header className="tf-top">
+            <span className="tf-name">{EVENT.name}</span>
+            <span className="tf-count">{step} / {total - 1}</span>
+          </header>
 
-      <nav className="tf-arrows" aria-label="Question navigation">
-        <button type="button" onClick={back} disabled={step <= 1 || state === 'sending'} aria-label="Previous question">↑</button>
-        <button type="button" onClick={next} disabled={state === 'sending'} aria-label="Next question">↓</button>
-      </nav>
-      <p className="tf-foot">Kate Francis is an AI character made by her.exe. Every photo from {EVENT.name} is AI-generated and labelled.</p>
-    </main>
+          <form className="tf-stage" noValidate onSubmit={(e) => { e.preventDefault(); next() }} aria-busy={state === 'sending'}>
+            <input className="cx-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website"
+              value={form.website} onChange={(e) => set({ website: e.target.value })} />
+            {/* popLayout: the next question mounts (and takes focus) straight away while the old one
+                floats out, so fast typists never lose a keystroke between questions. */}
+            <AnimatePresence mode="popLayout" custom={dir} initial={false}>
+              <Question key={cur.id} dir={dir} step={step}>
+                <motion.h1 variants={partFx} id="tf-h" className="tf-h">{q}</motion.h1>
+                {note && <motion.p variants={partFx} className="tf-note">{note}</motion.p>}
+                <motion.div variants={partFx} className="tf-body">
+                  <StepBody id={cur.id} form={form} set={set} setError={setError} autoNext={autoNext} />
+                </motion.div>
+                <div className="tf-error" role="alert" aria-live="assertive">
+                  <AnimatePresence>
+                    {error && (
+                      <motion.p key={error} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                        {error}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
+                </div>
+                <motion.div variants={partFx} className="tf-ok">
+                  <motion.button type="submit" className="cx-btn" disabled={state === 'sending'} whileTap={{ scale: 0.97 }}>
+                    {state === 'sending' ? progress : isLast ? 'Send my request' : 'OK'}
+                  </motion.button>
+                  {state !== 'sending' && <span className="tf-hint">press <b>Enter ↵</b></span>}
+                </motion.div>
+              </Question>
+            </AnimatePresence>
+          </form>
+
+          <footer className="tf-bottom">
+            <p className="tf-foot">{AI_NOTE}</p>
+            <nav className="tf-arrows" aria-label="Question navigation">
+              <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={back} disabled={step <= 1 || state === 'sending'} aria-label="Previous question">↑</motion.button>
+              <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={next} disabled={state === 'sending'} aria-label="Next question">↓</motion.button>
+            </nav>
+          </footer>
+        </motion.main>
+      )}
+    </AnimatePresence>
+  )
+}
+
+const AI_NOTE = `Kate Francis is an AI character made by her.exe. Every photo from ${EVENT.name} is AI-generated and labelled.`
+
+// One question. Focuses its first field once it arrives, like Typeform (not on touch screens,
+// where that would throw the keyboard up over the question).
+function Question({ dir, step, children, ref: popRef }) {
+  const ref = useRef(null)
+  const setRef = (el) => {
+    ref.current = el
+    if (typeof popRef === 'function') popRef(el)
+    else if (popRef) popRef.current = el
+  }
+  useEffect(() => {
+    const root = ref.current
+    if (!root) return
+    const hasChoices = root.querySelector('.tf-choices')
+    const el = !hasChoices && root.querySelector('input[type=text], input[type=email], textarea')
+    if (el && matchMedia('(pointer: fine)').matches) el.focus({ preventScroll: true })
+    else root.focus({ preventScroll: true })
+  }, [])
+  return (
+    <motion.section ref={setRef} tabIndex={-1} className="tf-q" aria-labelledby="tf-h"
+      custom={dir} variants={qFx} initial="enter" animate="center" exit="exit">
+      <motion.p variants={partFx} className="tf-num">{step}<span aria-hidden="true">→</span></motion.p>
+      {children}
+    </motion.section>
   )
 }
 
@@ -236,7 +300,7 @@ function StepBody({ id, form, set, setError, autoNext }) {
         <YesNo key={key} label={label} value={form.door[key]} onChange={(v) => set({ door: { ...form.door, [key]: v } })} />
       )
       return (
-        <div className="tf-cols three">
+        <div className="tf-door">
           {q('adult', 'Are you 18 or older?')}
           {q('characterAdult', 'Is your character 18+ and clearly adult-looking?')}
           {q('photoreal', 'Is she photorealistic AI? (Not illustrated, anime or 3D.)')}
@@ -277,9 +341,9 @@ function StepBody({ id, form, set, setError, autoNext }) {
       return <Long label="Signature details" value={form.signature} onChange={(v) => set({ signature: v })} max={400} placeholder="The septum ring she never takes out" />
     case 'refs':
       return (
-        <div className="tf-cols refs">
+        <div className="tf-refs">
+          <p className="tf-small tf-refs-ask">3 to 6 photos: one front-on face, one three-quarter angle and one full body, at minimum.</p>
           <div className="cx-goodbad">
-            <p className="tf-small">3 to 6 photos: one front-on face, one three-quarter angle and one full body, at minimum.</p>
             <div className="good"><p className="cx-eyebrow">Yes please</p><p>Clear face, good light, her alone, no filters.</p></div>
             <div className="bad"><p className="cx-eyebrow">Hard pass</p><p>Blurry mirror selfies, other people, watermarks, sunglasses in every shot.</p></div>
           </div>
@@ -295,7 +359,7 @@ function StepBody({ id, form, set, setError, autoNext }) {
         options={[['pick', 'Pick a look'], ['own', 'Upload her outfit'], ['stylist', "Let Kate's stylist choose"]]} />
     case 'fit2':
       return (
-        <div className={form.outfitChoice === 'stylist' ? '' : 'tf-cols fit'}>
+        <div className="tf-cols">
           {form.outfitChoice === 'pick' && (
             <Choices name="vibe" value={form.outfitVibe} onChange={(v) => set({ outfitVibe: v })} options={OUTFIT_VIBES.map((o) => [o, o])} compact />
           )}
@@ -311,8 +375,8 @@ function StepBody({ id, form, set, setError, autoNext }) {
     case 'story':
       return (
         <div className="tf-cols">
-          <Long label="The backstory" value={form.story} onChange={(v) => set({ story: v })} max={600} placeholder="Shared a car in Milan and haven't stopped texting since" />
-          <Long label="Where is she at midnight?" value={form.midnightPlan} onChange={(v) => set({ midnightPlan: v })} max={300} placeholder="Kissing a stranger, or crying in the powder room at 12:04" />
+          <Long rows={2} label="The backstory" value={form.story} onChange={(v) => set({ story: v })} max={600} placeholder="Shared a car in Milan and haven't stopped texting since" />
+          <Long rows={2} label="Where is she at midnight?" value={form.midnightPlan} onChange={(v) => set({ midnightPlan: v })} max={300} placeholder="Kissing a stranger, or crying in the powder room at 12:04" />
         </div>
       )
     case 'comfort': {
@@ -350,7 +414,7 @@ function StepBody({ id, form, set, setError, autoNext }) {
         </label>
       )
       return (
-        <div className="tf-cols fine">
+        <div className="tf-fine">
           <div className="cx-checks">
             <p className="cx-eyebrow">Required</p>
             {box('aiGenerated', "This character is AI-generated and isn't based on a real person's face.")}
@@ -400,46 +464,51 @@ function Welcome({ onStart }) {
     return () => removeEventListener('keydown', onKey)
   }, [])
   return (
-    <main className={'tf tf-welcome' + (hero ? ' has-photo' : '')}>
+    <motion.main className={'tf tf-welcome' + (hero ? ' has-photo' : '')} {...screenFx}>
       <div className="tf-hero-bg" aria-hidden="true" style={hero ? { backgroundImage: `url(${hero})` } : undefined}>
         {!hero && (
           <div className="tf-wall">
-            {Array.from({ length: 96 }, (_, i) => <span key={i}>{i % 2 ? 'her.exe' : EVENT.monogram}</span>)}
+            {Array.from({ length: 14 }, (_, r) => (
+              <div key={r} className="tf-wall-row">
+                {Array.from({ length: 12 }, (_, i) => <span key={i}>{(i + r) % 2 ? 'her.exe' : EVENT.monogram}</span>)}
+              </div>
+            ))}
           </div>
         )}
       </div>
-      <section className="tf-welcome-in">
-        <Seal />
-        <p className="cx-eyebrow">New Year's Eve · By invitation</p>
-        <h1 className="tf-title">{EVENT.name}</h1>
-        <p className="cx-presenter">{EVENT.presenter}</p>
-        <p className="tf-lede">
+      <motion.section className="tf-welcome-in" initial="enter" animate="center" transition={{ staggerChildren: 0.08, delayChildren: 0.1 }}>
+        <motion.div variants={partFx}><Seal /></motion.div>
+        <motion.p variants={partFx} className="cx-eyebrow">New Year's Eve · By invitation</motion.p>
+        <motion.h1 variants={partFx} className="tf-title">{EVENT.name}</motion.h1>
+        <motion.p variants={partFx} className="cx-presenter">{EVENT.presenter}</motion.p>
+        <motion.p variants={partFx} className="tf-lede">
           {EVENT.host} is hosting New Year's Eve, and the guest list is AI characters only. Black tie, a red carpet,
           a step and repeat, and a midnight post where five guests share collab credit on Kate's grid.
-        </p>
-        <dl className="tf-facts">
+        </motion.p>
+        <motion.dl variants={partFx} className="tf-facts">
           <div><dt>Guest list</dt><dd>{EVENT.guestCap} characters</dd></div>
           <div><dt>Closes</dt><dd>{EVENT.closesLabel}</dd></div>
           <div><dt>Dress code</dt><dd>Black tie</dd></div>
-        </dl>
-        <p className="tf-honest">
+        </motion.dl>
+        <motion.p variants={partFx} className="tf-honest">
           We make the photos with AI from your refs. You approve every slide before anything posts, and everything is labelled as AI.
-        </p>
-        <div className="tf-ok">
-          <button className="cx-btn" onClick={onStart}>Request an invitation</button>
+        </motion.p>
+        <motion.div variants={partFx} className="tf-ok">
+          <motion.button className="cx-btn" onClick={onStart} whileTap={{ scale: 0.97 }}>Request an invitation</motion.button>
           <span className="tf-hint">press <b>Enter ↵</b> · about 6 minutes</span>
-        </div>
-      </section>
-    </main>
+        </motion.div>
+      </motion.section>
+      <footer className="tf-bottom"><p className="tf-foot">{AI_NOTE}</p></footer>
+    </motion.main>
   )
 }
 
 function Done({ form, preview }) {
   const [busy, setBusy] = useState(false)
   return (
-    <main className="tf tf-done">
-      <section className="tf-done-in">
-        <div>
+    <motion.main className="tf tf-done" {...screenFx}>
+      <motion.section className="tf-done-in" initial="enter" animate="center" transition={{ staggerChildren: 0.12, delayChildren: 0.15 }}>
+        <motion.div variants={partFx}>
           {preview && <p className="cx-preview">Preview mode: the database isn't connected yet, so nothing was sent or saved.</p>}
           <Seal />
           <p className="cx-eyebrow">Request received</p>
@@ -458,9 +527,9 @@ function Done({ form, preview }) {
               {busy ? 'Printing it...' : 'Get my Story invitation'}
             </button>
           </div>
-        </div>
+        </motion.div>
         <p className="tf-small tf-mobile-only">You approve every slide on 29 and 30 December, before anything posts.</p>
-        <div className="tf-next">
+        <motion.div variants={partFx} className="tf-next">
           <p className="cx-eyebrow">What happens next</p>
           <ol className="cx-timeline">
             {TIMELINE.map(([when, what]) => <li key={when}><span>{when}</span>{what}</li>)}
@@ -470,16 +539,16 @@ function Done({ form, preview }) {
               If she gets in, your acceptance email has the venue kit, Kate's cameo pack and the drop window for your arrival reel.
             </p>
           )}
-        </div>
-      </section>
-      <p className="tf-foot">Kate Francis is an AI character made by her.exe. Every photo from {EVENT.name} is AI-generated and labelled.</p>
-    </main>
+        </motion.div>
+      </motion.section>
+      <footer className="tf-bottom"><p className="tf-foot">{AI_NOTE}</p></footer>
+    </motion.main>
   )
 }
 
 function Bounced({ onBack }) {
   return (
-    <main className="tf tf-center">
+    <motion.main className="tf tf-center" {...screenFx}>
       <section className="tf-welcome-in">
         <p className="cx-eyebrow">Door check</p>
         <h1 className="tf-title sm">Not this party, angel.</h1>
@@ -489,13 +558,13 @@ function Bounced({ onBack }) {
         </p>
         <div className="tf-ok"><button className="cx-btn ghost" onClick={onBack}>Go back</button></div>
       </section>
-    </main>
+    </motion.main>
   )
 }
 
 function Closed() {
   return (
-    <main className="tf tf-center">
+    <motion.main className="tf tf-center" {...screenFx}>
       <section className="tf-welcome-in">
         <p className="cx-eyebrow">{EVENT.name}</p>
         <h1 className="tf-title sm">The guest list is closed.</h1>
@@ -504,7 +573,7 @@ function Closed() {
           future events" next time, because there will be a next time.
         </p>
       </section>
-    </main>
+    </motion.main>
   )
 }
 
@@ -530,12 +599,12 @@ function Line({ label, prefix, value, onChange, max, type = 'text', ...rest }) {
   )
 }
 
-function Long({ label, value, onChange, max, ...rest }) {
+function Long({ label, value, onChange, max, rows = 3, ...rest }) {
   const id = useId()
   return (
     <div className="tf-field">
       <label className="tf-label" htmlFor={id}>{label}</label>
-      <textarea id={id} className="tf-line tf-area" rows={3} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} {...rest} />
+      <textarea id={id} className="tf-line tf-area" rows={rows} style={{ '--rows': rows }} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} {...rest} />
       <p className="tf-small">
         <b>Shift + Enter</b> for a new line{max && value.length > max * 0.8 ? ` · ${max - value.length} characters left` : ''}
       </p>
@@ -545,12 +614,15 @@ function Long({ label, value, onChange, max, ...rest }) {
 
 function Option({ letter, type = 'radio', name, checked, onChange, children }) {
   return (
-    <label className={'tf-opt' + (checked ? ' on' : '')}>
+    <motion.label className={'tf-opt' + (checked ? ' on' : '')} whileTap={{ scale: 0.985 }}
+      animate={checked ? { opacity: [1, 0.55, 1, 0.55, 1] } : { opacity: 1 }} transition={{ duration: 0.36 }}>
       <input type={type} name={name} checked={checked} onChange={onChange} />
       {letter && <kbd aria-hidden="true">{letter}</kbd>}
       <span>{children}</span>
-      {checked && <i aria-hidden="true">✓</i>}
-    </label>
+      <AnimatePresence>
+        {checked && <motion.i aria-hidden="true" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.4 }}>✓</motion.i>}
+      </AnimatePresence>
+    </motion.label>
   )
 }
 
@@ -598,13 +670,13 @@ function Choices({ name, value, onChange, options, grid, compact, keys = true })
 function YesNo({ label, value, onChange }) {
   const id = useId()
   return (
-    <fieldset className="tf-yesno">
-      <legend className="tf-label big">{label}</legend>
+    <div className="tf-yesno" role="radiogroup" aria-labelledby={id + 'l'}>
+      <p className="tf-yesno-q" id={id + 'l'}>{label}</p>
       <div className="tf-choices">
         <Option name={id} checked={value === true} onChange={() => onChange(true)}>Yes</Option>
         <Option name={id} checked={value === false} onChange={() => onChange(false)}>No</Option>
       </div>
-    </fieldset>
+    </div>
   )
 }
 
