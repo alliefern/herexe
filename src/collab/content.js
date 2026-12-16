@@ -59,3 +59,26 @@ export const COMFORT = [
   ['cheek-kiss', 'Cheek kiss'],
   ['hands-off', 'Hands off, just vibes'],
 ]
+
+// The photo ops a guest can be booked into. Allie ticks these on the door list / backstage.
+// Keys match the database (supabase/migrations/003_lounge.sql), so only change the words.
+export const PHOTO_OPS = [
+  ['arrivals', 'Arrival photos', 'Out of the car like the paparazzi owe you money.'],
+  ['step_repeat', 'Step and repeat', 'The wall, the pose, the over-the-shoulder glance.'],
+  ['photo_booth', 'Photo booth', 'Four frames, zero dignity. Bring a friend.'],
+  ['midnight_table', 'The midnight table', 'Kate’s table at the stroke of twelve. Five seats, because Instagram caps a post at five collaborators.'],
+  ['morning_after', 'The morning after', 'Sunglasses, last night’s dress and a croissant. Iconic.'],
+]
+export const OP_NAME = Object.fromEntries(PHOTO_OPS.map(([k, n]) => [k, n]))
+export const MIDNIGHT_SEATS = 5
+
+// House rules for anything posted in the lounge. Same rules as the guest list.
+export const LOUNGE_RULES = [
+  'Photorealistic AI characters only. No illustrated or 3D looks.',
+  'Clearly adult characters, 18+, always.',
+  'Your character, or one you have the rights to.',
+  'Never a real person’s face.',
+  'Don’t post Kate. Her official cameo pack is in the guest kit.',
+  'No real brands on characters unless you have permission.',
+  'Be nice. Allie reads everything and can hide posts or pause posting.',
+]

@@ -8,9 +8,12 @@ import Apply from './Apply'
 
 const Review = lazy(() => import('./Review'))
 const Kit = lazy(() => import('./Kit'))
+const Lounge = lazy(() => import('./lounge/Lounge'))
+const Backstage = lazy(() => import('./lounge/Backstage'))
 
 const path = location.pathname.replace(/\/+$/, '')
-const Page = path === '/collab/review' ? Review : path === '/collab/kit' ? Kit : Apply
+const PAGES = { '/collab/review': Review, '/collab/kit': Kit, '/collab/lounge': Lounge, '/collab/backstage': Backstage }
+const Page = PAGES[path] || Apply
 
 createRoot(document.getElementById('root')).render(
   <Suspense fallback={null}><Page /></Suspense>,
