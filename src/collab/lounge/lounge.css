@@ -196,3 +196,4 @@
   .lx-brand b { font-size: 16px; }
   .lx-top { padding-top: 16px; padding-bottom: 12px; }
 }
+.lx-danger { color: #e08a90 !important; border-color: rgba(224, 138, 144, 0.5) !important; }

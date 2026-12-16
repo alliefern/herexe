@@ -2,7 +2,7 @@
 // Needs `Authorization: Bearer <COLLAB_ADMIN_KEY>`, same as /api/collab-review.
 //
 // GET  /api/lounge-admin                 -> guests, proofs (with every guest's answer + history), posts, reports, pairs
-// POST /api/lounge-admin { action, ... } -> photo_ops | mint_link | revoke_link | mute
+// POST /api/lounge-admin { action, ... } -> photo_ops | mint_link | revoke_link | remove_guest | mute
 //                                           | upload | proof_create | proof_version | proof_people | proof_archive
 //                                           | hide_post | hide_reply | resolve_report | delete_post
 import { json, siteUrl } from './_lib/clients.js'
@@ -92,6 +92,15 @@ export async function POST(request) {
       if (error) return fail()
       if (!data) return json({ error: 'Approve them first. Only approved guests get a lounge link.' }, 400)
       return json({ ok: true, url: `${siteUrl()}/collab/lounge#key=${key}`, issued_at: now })
+    }
+
+    // Take someone off the guest list. Kills their lounge link and hides them from other guests.
+    case 'remove_guest': {
+      if (!UUID.test(id)) return bad()
+      const { error } = await sb.from('collab_applications')
+        .update({ status: 'rejected', reviewed_at: now, review_note: clean(b.reason, 300) || 'Removed from the guest list', lounge_key_hash: null, lounge_key_at: null })
+        .eq('id', id).eq('event', EVENT)
+      return error ? fail() : json({ ok: true })
     }
 
     case 'revoke_link': {

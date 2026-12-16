@@ -162,7 +162,7 @@ function Invitation({ data, act, client, say }) {
             ))}
           </ul>
         ) : (
-          <p className="lx-lede sm">Allie’s doing the seating plan. Your photo ops land here by 23 December.</p>
+          <p className="lx-lede sm">Pick your moments in Find friends, and shoot them your way.</p>
         )}
         <p className="cx-fine">Want to share a shot with someone? Find them in <b>Find friends</b> and ask.</p>
       </section>
@@ -172,7 +172,7 @@ function Invitation({ data, act, client, say }) {
       <section>
         <h2 className="lx-h2">What happens next</h2>
         <ol className="cx-timeline">
-          {TIMELINE.slice(2).map(([when, what]) => <li key={when}><span>{when}</span>{what}</li>)}
+          {TIMELINE.slice(1).map(([when, what]) => <li key={when}><span>{when}</span>{what}</li>)}
         </ol>
         <div className="cx-actions">
           <a className="cx-btn sm ghost" href="/collab/kit">Open the guest kit</a>
@@ -255,14 +255,14 @@ function Approvals({ data, byId, act }) {
         <p className="cx-eyebrow">For your approval</p>
         <h1 className="lx-h1">Nothing posts without your yes.</h1>
         <p className="lx-lede">
-          These are the photos of you and Kate. Approve them, ask for changes, or pull them. A photo with more than one
+          If you’re at Kate’s table, your group photos with Kate land here. Approve them, ask for changes, or pull them. A photo with more than one
           guest only goes up when everyone in it has said yes. You can pull your approval any time, even after it’s live.
         </p>
         <p className="lx-label-note"><span>AI</span> Every photo is labelled as AI-generated when it posts. Sponsored looks also carry a paid partnership tag.</p>
       </section>
       {!proofs.length && (
         <section className="lx-empty">
-          <p className="lx-lede sm">Nothing to approve yet. Your photos land here between 29 and 30 December, and we’ll email you when they do.</p>
+          <p className="lx-lede sm">Nothing to approve. If Kate pulls your name for her table on 22 December, your group photos land here on 29 and 30 December.</p>
         </section>
       )}
       <div className="lx-proofs">

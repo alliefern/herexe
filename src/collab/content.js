@@ -10,7 +10,9 @@ export const EVENT = {
   // Shown to applicants and enforced by the server (api/_lib/collab.js). Keep them in sync.
   closesAt: '2026-12-21T23:59:59Z',
   closesLabel: 'Sunday 21 December, 11:59 PM UK time',
-  guestCap: 15,
+  // No cap and no approval step (Allie, 16 Dec): RSVP = you're going. Allie picks this many
+  // guests at random for Kate's table, the group photos with Kate after the event.
+  tableSeats: 5,
   // The first screen's background: Kate in black tie at the step and repeat.
   // Drop the image at public/collab/hero.jpg (or change this path). Until it exists, the
   // screen shows a repeating AH step-and-repeat wall instead.
@@ -29,12 +31,21 @@ export const KIT = {
 }
 
 export const TIMELINE = [
-  ['Sun 21 Dec', 'The guest list closes'],
-  ['Mon 22 Dec', 'The list gets picked. Everyone hears back by email, yes or no.'],
-  ['23 to 28 Dec', 'Photos get made from your refs and house rules'],
-  ['29 to 30 Dec', 'You approve your slides. Nothing posts without your yes.'],
-  ['31 Dec', 'Midnight US Eastern (5 AM UK on 1 Jan). After Hours goes live.'],
-  ['1 Jan', 'Red carpet roundup and New Year superlatives'],
+  ['Sun 21 Dec', 'RSVPs close'],
+  ['Mon 22 Dec', 'Kate pulls five names at random for her table'],
+  ['Until 31 Dec', 'Get ready in the lounge: the venue kit, the guest list, and who you’re shooting with'],
+  ['29 to 30 Dec', 'Kate’s table approves their group photos. Nothing posts without your yes.'],
+  ['31 Dec', 'Everyone posts their own photos leading up to midnight US Eastern (5 AM UK on 1 Jan), then after midnight'],
+  ['1 Jan', 'Roundups, the red carpet recap and New Year superlatives'],
+]
+
+// The little luxuries teased on the welcome screen. The performer is a fictional tease: never
+// name or hint at a real celebrity.
+export const EXTRAS = [
+  'A secret headline performance (we’ve been sworn to silence)',
+  'A champagne tower taller than your ex’s ego',
+  'Flashbulbs, a red carpet and a proper step and repeat',
+  'Kate’s table at midnight, five guests picked at random',
 ]
 
 export const OUTFIT_VIBES = [
@@ -68,7 +79,7 @@ export const PHOTO_OPS = [
   ['arrivals', 'Arrival photos', 'Out of the car like the paparazzi owe you money.'],
   ['step_repeat', 'Step and repeat', 'The wall, the pose, the over-the-shoulder glance.'],
   ['photo_booth', 'Photo booth', 'Four frames, zero dignity. Bring a friend.'],
-  ['midnight_table', 'The midnight table', 'Kate’s table at the stroke of twelve. Five seats, because Instagram caps a post at five collaborators.'],
+  ['midnight_table', 'Kate’s table', 'Five guests picked at random for group photos with Kate, posted after the party. Five seats, because Instagram caps a post at five collaborators.'],
   ['morning_after', 'The morning after', 'Sunglasses, last night’s dress and a croissant. Iconic.'],
 ]
 export const OP_NAME = Object.fromEntries(PHOTO_OPS.map(([k, n]) => [k, n]))

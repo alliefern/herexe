@@ -1,8 +1,15 @@
-// POST /api/collab-apply  -> saves one application for After Hours: 2027.
+// POST /api/collab-apply  -> one RSVP for After Hours: 2027. No approval step (Allie, 16 Dec):
+// once the door check and fine print pass, the guest is on the list straight away, gets a private
+// lounge link, and an instant "You're going" email. Allie can still remove anyone from backstage.
 // Photos must already be in apps/<uploadId>/ (see collab-upload.js). The server checks
 // what's actually in storage instead of trusting paths sent by the browser.
-import { json } from './_lib/clients.js'
+import { json, siteUrl } from './_lib/clients.js'
 import { db as admin, BUCKET, EVENT, UUID, configured, isClosed } from './_lib/collab.js'
+import { hashKey, newKey } from './_lib/lounge.js'
+import { sendGoingEmail } from './_lib/email.js'
+
+// Everyone can shoot these. Kate's table (midnight_table) is only for the five Allie picks.
+const OPEN_OPS = ['arrivals', 'step_repeat', 'photo_booth', 'morning_after']
 
 const COMFORT = ['arm-around', 'hug', 'cheek-kiss', 'hands-off']
 const OUTFIT = ['pick', 'own', 'stylist']
@@ -26,7 +33,7 @@ export async function POST(request) {
   if (!door.adult || !door.characterAdult || !door.photoreal)
     return json({ error: 'The door check has to be a yes on all three.' }, 400)
   if (!fine.aiGenerated || !fine.rights || !fine.refsUse || !fine.pullSlides)
-    return json({ error: 'Tick all four boxes in the fine print to apply.' }, 400)
+    return json({ error: 'Tick all four boxes in the fine print to RSVP.' }, 400)
 
   const row = {
     event: EVENT,
@@ -74,10 +81,25 @@ export async function POST(request) {
   if (row.ref_paths.length < 3) return json({ error: 'At least 3 reference photos need to finish uploading.' }, 400)
   if (row.outfit_choice === 'own' && !row.outfit_path) return json({ error: 'Upload your outfit reference, or pick another option.' }, 400)
 
+  // Instant yes. The lounge key is the guest's whole credential: only its hash is stored.
+  const key = newKey()
+  const now = new Date().toISOString()
+  Object.assign(row, {
+    status: 'approved', reviewed_at: now, review_note: 'Auto-confirmed RSVP',
+    photo_ops: OPEN_OPS, guest_rsvp: 'attending', guest_rsvp_at: now,
+    lounge_key_hash: hashKey(key), lounge_key_at: now,
+  })
+
   const { error } = await sb.from('collab_applications').insert(row)
   if (error) {
-    if (error.code === '23505') return json({ error: `@${row.character_ig} has already applied. One RSVP per character.` }, 409)
+    if (error.code === '23505') return json({ error: `@${row.character_ig} has already RSVP'd. One RSVP per character.` }, 409)
     return json({ error: 'That didn’t save. Try again in a minute.' }, 502)
   }
-  return json({ ok: true })
+
+  const loungeUrl = `${siteUrl()}/collab/lounge#key=${key}`
+  const emailed = await sendGoingEmail({
+    to: row.email, name: row.applicant_name, character: row.character_name, characterIg: row.character_ig,
+    loungeUrl, kitUrl: `${siteUrl()}/collab/kit`,
+  })
+  return json({ ok: true, loungeUrl, emailed })
 }

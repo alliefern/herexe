@@ -103,6 +103,7 @@ export function demoBackstage() {
       if (action === 'photo_ops') g(b.id).photo_ops = b.ops
       if (action === 'mint_link') { g(b.id).lounge_key_at = now(); return wait({ ok: true, url: `${location.origin}/collab/lounge?demo#key=sample-link-for-preview-only`, issued_at: now() }) }
       if (action === 'revoke_link') g(b.id).lounge_key_at = null
+      if (action === 'remove_guest') store.guests = store.guests.filter((x) => x.id !== b.id)
       if (action === 'mute') g(b.id).lounge_muted = b.muted
       if (action === 'proof_create') store.proofs.unshift({ id: id('p'), photo_op: b.photo_op, title: b.title, caption: b.caption, image: b.image_path, version: 1, created_at: now(), updated_at: now(), archived_at: null, people: b.guest_ids.map((x) => ({ guest_id: x, status: 'awaiting', note: '' })), log: [{ action: 'created', version: 1, created_at: now() }] })
       if (action === 'proof_version') {
