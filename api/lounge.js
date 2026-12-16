@@ -1,14 +1,16 @@
 // The guest lounge for After Hours: 2027 (herexe.com/collab/lounge).
 // Every request carries the guest's private key (from their link) as a Bearer token.
 // Everything returned is scoped to that one guest: their own invitation, the photos THEY are in,
-// and the other guests' cards. Never anyone's reference photos, emails, or other people's proofs.
+// and the other guests' cards. Never anyone's emails or other people's proofs.
+// Another guest's prompt refs (face/body photos + description) only come back as `crew`: guests this one
+// has an accepted "Shoot with me" with, who are still opted in to that kind of shot. Never Kate.
 //
 // GET  /api/lounge                 -> the whole lounge for this guest
 // POST /api/lounge { action, ... } -> rsvp | profile | upload | pair | pair_answer | pair_done | proof
 import { json } from './_lib/clients.js'
 import { db, EVENT, UUID, configured } from './_lib/collab.js'
 import {
-  PAIR_KINDS, SHOT_OPS, LOUNGE_BUCKET, clean, exists, guestFor, okImage, readJson, signedUpload, signedViews,
+  PAIR_KINDS, SHOT_OPS, LOUNGE_BUCKET, REF_LIMITS, clean, exists, guestFor, isHost, okImage, readJson, refsOf, signedUpload, signedViews,
 } from './_lib/lounge.js'
 
 const NOPE = () => json({ error: 'That link isn’t valid any more. Check your latest email from us, or reply to it and we’ll sort you out.' }, 401)
@@ -32,6 +34,23 @@ export async function GET(request) {
   // Guests who are still on the list. Anyone moved off the list disappears from the room too.
   const guests = guestsQ.data
   const inRoom = new Set(guests.map((g) => g.id))
+  const pairs = pairsQ.data.filter((p) => inRoom.has(p.from_guest) && inRoom.has(p.to_guest))
+
+  // Crew = who this guest can put in a group prompt. Both said yes in Find friends, and the other guest
+  // is still opted in to that kind of shot. Switch the opt-in off and your refs leave their generator.
+  const byGuest = Object.fromEntries(guests.map((g) => [g.id, g]))
+  const crewIds = [...new Set(pairs
+    .filter((p) => p.status === 'accepted')
+    .map((p) => ({ other: byGuest[p.from_guest === me.id ? p.to_guest : p.from_guest], kind: p.photo_op }))
+    .filter(({ other, kind }) => other && other.id !== me.id && !isHost(other) && (other.lounge_open_to || []).includes(kind))
+    .map(({ other }) => other.id))]
+  let crewRows = []
+  if (crewIds.length) {
+    const { data, error } = await sb.from('collab_applications')
+      .select('id, character_name, lounge_refs, lounge_look, lounge_outfit_desc').in('id', crewIds)
+    if (error) return json({ error: 'The lounge is having a moment. Refresh in a sec.' }, 502)
+    crewRows = data
+  }
 
   // The proofs this guest is in, plus who else is in each one (names only) and how many have said yes.
   let proofs = []
@@ -63,7 +82,13 @@ export async function GET(request) {
     ...guests.map((g) => g.lounge_portrait),
     ...guests.map((g) => g.lounge_outfit),
     ...proofs.map((p) => p.image_path),
+    ...refsOf(me).face, ...refsOf(me).body,
+    ...crewRows.flatMap((c) => [...refsOf(c).face, ...refsOf(c).body]),
   ])
+  const refUrls = (g) => {
+    const r = refsOf(g)
+    return { face: r.face.map((p) => ({ path: p, url: urls[p] || null })), body: r.body.map((p) => ({ path: p, url: urls[p] || null })) }
+  }
 
   await sb.from('collab_applications').update({ lounge_seen_at: new Date().toISOString() }).eq('id', me.id)
 
@@ -80,13 +105,22 @@ export async function GET(request) {
       outfit: urls[me.lounge_outfit] || null,
       open_to: me.lounge_open_to || [],
       shots: Object.fromEntries(Object.entries(myShots).map(([k, v]) => [k, urls[v] || null])),
+      refs: refUrls(me),
+      look: me.lounge_look || '',
+      outfit_desc: me.lounge_outfit_desc || '',
       muted: me.lounge_muted,
       reel_opt_in: me.reel_opt_in,
     },
     guests: guests.map(({ lounge_portrait, lounge_outfit, lounge_open_to, ...g }) => ({
       ...g, portrait: urls[lounge_portrait] || null, outfit: urls[lounge_outfit] || null, open_to: lounge_open_to || [],
     })),
-    pairs: pairsQ.data.filter((p) => inRoom.has(p.from_guest) && inRoom.has(p.to_guest)),
+    pairs,
+    crew: crewRows.map((c) => {
+      const r = refUrls(c)
+      // Partners see the images, never the storage paths.
+      return { id: c.id, character_name: c.character_name, look: c.lounge_look || '', outfit_desc: c.lounge_outfit_desc || '',
+        face: r.face.map((x) => x.url).filter(Boolean), body: r.body.map((x) => x.url).filter(Boolean) }
+    }),
     proofs: proofs.map(({ image_path, ...p }) => ({ ...p, image: urls[image_path] || null })),
   })
 }
@@ -122,13 +156,35 @@ export async function POST(request) {
     // Their card in Find friends: line, character photo, outfit photo, and what they're up for.
     case 'profile': {
       if (me.lounge_muted && (b.portrait || b.outfit)) return muted()
+      if (isHost(me) && b.ref && !b.ref.remove) return json({ error: 'Kate’s refs live in the official cameo pack.' }, 403)
       const patch = {}
+      const old = []
       if (b.bio !== undefined) patch.lounge_bio = clean(b.bio, 200)
+      if (b.look !== undefined) patch.lounge_look = clean(b.look, 400)
+      if (b.outfit_desc !== undefined) patch.lounge_outfit_desc = clean(b.outfit_desc, 300)
+      // Prompt refs. ref: { kind: 'face' | 'body', path } adds one; ref: { kind, remove: path } deletes one.
+      if (b.ref !== undefined) {
+        const kind = b.ref?.kind
+        if (!REF_LIMITS[kind]) return json({ error: 'Bad request.' }, 400)
+        const refs = refsOf(me)
+        const list = [...refs[kind]]
+        if (b.ref.remove !== undefined) {
+          if (!list.includes(b.ref.remove)) return json({ ok: true })
+          old.push(b.ref.remove)
+          refs[kind] = list.filter((x) => x !== b.ref.remove)
+        } else {
+          if (me.lounge_muted) return muted()
+          if (list.length >= REF_LIMITS[kind]) return json({ error: `That’s the max (${REF_LIMITS[kind]}). Remove one first.` }, 400)
+          if (!String(b.ref.path).startsWith(`refs/${me.id}/${kind}/`) || !(await exists(b.ref.path))) return json({ error: 'Bad request.' }, 400)
+          if (!b.attest) return json({ error: 'Tick the house rules box first.' }, 400)
+          refs[kind] = [...list, b.ref.path]
+        }
+        patch.lounge_refs = refs
+      }
       if (b.open_to !== undefined) {
         if (!Array.isArray(b.open_to) || !b.open_to.every((k) => PAIR_KINDS.includes(k))) return json({ error: 'Bad request.' }, 400)
         patch.lounge_open_to = [...new Set(b.open_to)]
       }
-      const old = []
       for (const [field, col, folder] of [['portrait', 'lounge_portrait', 'portraits'], ['outfit', 'lounge_outfit', 'outfits']]) {
         if (b[field] === undefined) continue
         if (b[field] === null) { patch[col] = null; if (me[col]) old.push(me[col]); continue }
@@ -161,9 +217,9 @@ export async function POST(request) {
     // Signed upload URL for a portrait or a lounge photo. Files land in this guest's own folder.
     case 'upload': {
       if (me.lounge_muted) return muted()
-      const folder = { portrait: 'portraits', outfit: 'outfits', shot: 'shots' }[b.kind]
+      const folder = { portrait: 'portraits', outfit: 'outfits', shot: 'shots', face: 'refs', body: 'refs' }[b.kind]
       if (!folder || !okImage(b)) return json({ error: 'Photos need to be JPG, PNG or WebP and under 15 MB.' }, 400)
-      const up = await signedUpload(`${folder}/${me.id}`, b.type)
+      const up = await signedUpload(folder === 'refs' ? `refs/${me.id}/${b.kind}` : `${folder}/${me.id}`, b.type)
       return up ? json(up) : fail('Uploads are having a moment. Try again in a minute.')
     }
 

@@ -8,7 +8,7 @@ import { json, siteUrl } from './_lib/clients.js'
 import { sendProofEmail } from './_lib/email.js'
 import { db, EVENT, UUID, configured, isAdmin } from './_lib/collab.js'
 import {
-  PHOTO_OPS, LOUNGE_BUCKET, clean, exists, hashKey, newKey, okImage, readJson, signedUpload, signedViews,
+  PHOTO_OPS, LOUNGE_BUCKET, refsOf, clean, exists, hashKey, newKey, okImage, readJson, signedUpload, signedViews,
 } from './_lib/lounge.js'
 
 export async function GET(request) {
@@ -18,7 +18,7 @@ export async function GET(request) {
 
   const [guestsQ, proofsQ, peopleQ, logQ, pairsQ] = await Promise.all([
     sb.from('collab_applications')
-      .select('id, character_name, character_ig, applicant_name, email, photo_ops, guest_rsvp, guest_rsvp_at, lounge_key_at, lounge_seen_at, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, lounge_muted, comfort, reel_opt_in')
+      .select('id, character_name, character_ig, applicant_name, email, photo_ops, guest_rsvp, guest_rsvp_at, lounge_key_at, lounge_seen_at, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, lounge_refs, lounge_look, lounge_outfit_desc, lounge_muted, comfort, reel_opt_in')
       .eq('event', EVENT).eq('status', 'approved').order('character_name'),
     sb.from('lounge_proofs').select('*').eq('event', EVENT).order('updated_at', { ascending: false }),
     sb.from('lounge_proof_guests').select('*'),
@@ -32,13 +32,15 @@ export async function GET(request) {
     ...guestsQ.data.map((g) => g.lounge_portrait),
     ...guestsQ.data.map((g) => g.lounge_outfit),
     ...guestsQ.data.flatMap((g) => Object.values(g.lounge_shots || {})),
+    ...guestsQ.data.flatMap((g) => [...refsOf(g).face, ...refsOf(g).body]),
     ...proofsQ.data.map((p) => p.image_path),
   ])
 
   return json({
-    guests: guestsQ.data.map(({ lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, ...g }) => ({
+    guests: guestsQ.data.map(({ lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, lounge_refs, ...g }) => ({
       ...g, portrait: urls[lounge_portrait] || null, outfit: urls[lounge_outfit] || null, open_to: lounge_open_to || [], has_link: Boolean(g.lounge_key_at),
       shots: Object.fromEntries(Object.entries(lounge_shots || {}).map(([k, v]) => [k, urls[v] || null])),
+      refs: { face: refsOf({ lounge_refs }).face.map((p) => urls[p]).filter(Boolean), body: refsOf({ lounge_refs }).body.map((p) => urls[p]).filter(Boolean) },
     })),
     proofs: proofsQ.data.map(({ image_path, ...p }) => ({
       ...p,
@@ -167,7 +169,21 @@ export async function POST(request) {
     }
 
     // Take something off a guest's card: their character photo, outfit photo, or line. field 'shot:<op>' = a photo-op shot.
+    // field 'refs' = all their prompt reference photos, 'look' = their prompt description and outfit words.
     case 'clear_card': {
+      if (b.field === 'refs' || b.field === 'look') {
+        if (!UUID.test(id)) return bad()
+        const { data: g } = await sb.from('collab_applications').select('lounge_refs').eq('id', id).maybeSingle()
+        if (!g) return json({ error: 'That guest has gone.' }, 404)
+        const patch = b.field === 'refs' ? { lounge_refs: { face: [], body: [] } } : { lounge_look: '', lounge_outfit_desc: '' }
+        const { error } = await sb.from('collab_applications').update(patch).eq('id', id)
+        if (error) return fail()
+        if (b.field === 'refs') {
+          const paths = [...refsOf(g).face, ...refsOf(g).body]
+          if (paths.length) await sb.storage.from(LOUNGE_BUCKET).remove(paths)
+        }
+        return json({ ok: true })
+      }
       if (String(b.field || '').startsWith('shot:')) {
         const op = b.field.slice(5)
         if (!UUID.test(id)) return bad()

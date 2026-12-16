@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './lounge.css'
 import { EVENT, KIT, KIT_CONTENTS, TIMELINE, PHOTO_OPS, PAIR_KINDS, OP_NAME, LOUNGE_RULES } from '../content'
 import { loungeClient, takeKeyFromLink, forgetKey, forceDemo, ago, initials } from './api'
+import PromptLibrary from './Prompts'
 
 const TABS = [
   ['invite', 'Your invitation'],
   ['approve', 'For your approval'],
   ['friends', 'Find friends'],
+  ['prompts', 'Prompt library'],
 ]
 
 export default function Lounge() {
@@ -91,6 +93,7 @@ export default function Lounge() {
           {tab === 'invite' && <Invitation {...ctx} />}
           {tab === 'approve' && <Approvals {...ctx} />}
           {tab === 'friends' && <Friends {...ctx} />}
+          {tab === 'prompts' && <PromptLibrary {...ctx} />}
         </main>
         <ToDo data={data} byId={byId} waiting={waiting} go={go} act={act} />
       </div>
@@ -239,7 +242,7 @@ function ToDo({ data, byId, waiting, go, act }) {
 }
 
 // A centred popup (native <dialog>): Esc, the × and a click outside all close it.
-function Modal({ onClose, label, small, children }) {
+export function Modal({ onClose, label, small, children }) {
   const ref = useRef()
   useEffect(() => {
     const d = ref.current

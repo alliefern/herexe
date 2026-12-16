@@ -202,6 +202,24 @@ function GuestRow({ g, act }) {
             <p className="cx-fine">Up for: {(g.open_to || []).map((k) => OP_NAME[k]).join(', ') || 'nothing yet'}</p>
           </div>
         </div>
+        {(g.refs?.face?.length > 0 || g.refs?.body?.length > 0 || g.lounge_look || g.lounge_outfit_desc) && (
+          <>
+            <span className="lx-k">Prompt refs (only their shoot partners see these)</span>
+            <div className="lx-card-mod">
+              {[...(g.refs?.face || []).map((u) => [u, 'Face']), ...(g.refs?.body || []).map((u) => [u, 'Body'])].map(([u, l], i) => (
+                <figure key={i}><img src={u} alt={`${g.character_name}, ${l.toLowerCase()} ref`} /><figcaption>{l}</figcaption></figure>
+              ))}
+              <div className="lx-grow">
+                {g.lounge_look && <p className="lx-bio">{g.lounge_look}</p>}
+                {g.lounge_outfit_desc && <p className="cx-fine">Outfit: {g.lounge_outfit_desc}</p>}
+                <p className="lx-row">
+                  {(g.refs?.face?.length > 0 || g.refs?.body?.length > 0) && <button className="lx-link" onClick={() => confirm(`Take down all of ${g.character_name}’s prompt refs? They’re deleted for good.`) && act('clear_card', { id: g.id, field: 'refs' }, 'Refs taken down.')}>Take down refs</button>}
+                  {(g.lounge_look || g.lounge_outfit_desc) && <button className="lx-link" onClick={() => act('clear_card', { id: g.id, field: 'look' }, 'Words cleared.')}>Clear words</button>}
+                </p>
+              </div>
+            </div>
+          </>
+        )}
         {Object.keys(g.shots || {}).length > 0 && (
           <>
             <span className="lx-k">Their photo op shots (for the roundup)</span>
