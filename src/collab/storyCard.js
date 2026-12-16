@@ -4,10 +4,10 @@ import { EVENT } from './content'
 
 export async function downloadStoryCard(characterName = '') {
   const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
-  const [wordmark, monogram] = await Promise.all([load(EVENT.brand.wordmarkPng), load(EVENT.brand.sealPng)])
+  const venue = await load('/collab/venue/after-hours-arrival.png')
   await Promise.all([
-    document.fonts.load('italic 200px "Instrument Serif"'),
     document.fonts.load('600 40px "DM Sans Variable"'),
+    document.fonts.load('400 40px "DM Sans Variable"'),
   ]).catch(() => {})
 
   const W = 1080, H = 1920
@@ -16,70 +16,58 @@ export async function downloadStoryCard(characterName = '') {
   c.height = H
   const g = c.getContext('2d')
 
-  g.fillStyle = '#0c0b0a'
+  // Black, with the venue at night across the top fading into it (Allie, 16 Dec: glass look, no red).
+  g.fillStyle = '#050505'
   g.fillRect(0, 0, W, H)
-  // a soft spotlight, nothing louder
-  const glow = g.createRadialGradient(W / 2, 820, 40, W / 2, 820, 900)
-  glow.addColorStop(0, 'rgba(232,224,208,0.16)')
-  glow.addColorStop(1, 'rgba(11,10,10,0)')
-  g.fillStyle = glow
-  g.fillRect(0, 0, W, H)
-  // thin double frame, like an engraved invitation
-  g.strokeStyle = 'rgba(232,224,208,0.55)'
-  g.lineWidth = 2
-  g.strokeRect(60, 60, W - 120, H - 120)
-  g.strokeRect(76, 76, W - 152, H - 152)
+  if (venue) {
+    const vh = 1240, vw = (venue.width / venue.height) * vh
+    g.drawImage(venue, W / 2 - vw / 2, 0, vw, vh)
+    g.fillStyle = 'rgba(5,5,5,0.4)' // darken without ctx.filter, which older Safari ignores
+    g.fillRect(0, 0, W, vh)
+  }
+  const fade = g.createLinearGradient(0, 0, 0, 1300)
+  fade.addColorStop(0, 'rgba(5,5,5,0.55)')
+  fade.addColorStop(0.35, 'rgba(5,5,5,0.25)')
+  fade.addColorStop(0.75, 'rgba(5,5,5,0.85)')
+  fade.addColorStop(1, '#050505')
+  g.fillStyle = fade
+  g.fillRect(0, 0, W, 1300)
 
   g.textAlign = 'center'
-  const spaced = (text, y, size, color, weight = 500, spacing = 0.3, upper = true) => {
+  const text = (t, y, size, color, weight = 500, spacing = 0, upper = false) => {
     g.fillStyle = color
-    g.font = `${weight} ${size}px "DM Sans Variable", sans-serif`
+    g.font = `${weight} ${size}px "DM Sans Variable", "DM Sans", sans-serif`
     if ('letterSpacing' in g) g.letterSpacing = `${size * spacing}px`
-    g.fillText(upper ? text.toUpperCase() : text, W / 2, y)
+    g.fillText(upper ? t.toUpperCase() : t, W / 2, y)
     if ('letterSpacing' in g) g.letterSpacing = '0px'
   }
+  const pill = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r) }
 
-  // AH seal: the brand monogram on oxblood
-  g.fillStyle = '#3b0a12'
-  g.beginPath(); g.arc(W / 2, 420, 86, 0, Math.PI * 2); g.fill()
-  g.strokeStyle = 'rgba(246,241,232,0.22)'; g.lineWidth = 2
-  g.beginPath(); g.arc(W / 2, 420, 78, 0, Math.PI * 2); g.stroke()
-  if (monogram) {
-    const mw = 128, mh = (monogram.height / monogram.width) * mw
-    g.drawImage(monogram, W / 2 - mw / 2 - 4, 420 - mh / 2, mw, mh)
-  } else {
-    g.fillStyle = '#f6f1e8'; g.font = 'italic 76px "Instrument Serif", serif'; g.fillText(EVENT.monogram, W / 2, 446)
-  }
+  // a glass card for the details
+  pill(90, 860, W - 180, 760, 48)
+  g.fillStyle = 'rgba(255,255,255,0.06)'; g.fill()
+  g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 2; g.stroke()
 
-  spaced("I've RSVP'd to", 600, 34, 'rgba(232,224,208,0.8)')
+  // the wordmark, set in type
+  text('AFTER HOURS: 2027', 470, 76, '#f3f3f1', 700, 0.12)
+  text('A HER.EXE EVENT', 540, 26, 'rgba(243,243,241,0.7)', 500, 0.42)
 
-  // the After Hours wordmark (it carries "A her.exe event" itself)
-  if (wordmark) {
-    const ww = 820, wh = (wordmark.height / wordmark.width) * ww
-    g.drawImage(wordmark, W / 2 - ww / 2, 680, ww, wh)
-  } else {
-    g.fillStyle = '#f6f1e8'; g.font = '150px "Instrument Serif", serif'; g.fillText(EVENT.name, W / 2, 900)
-  }
-  g.fillStyle = '#f6f1e8'
-  g.font = 'italic 64px "Instrument Serif", serif'
-  g.fillText('2027', W / 2, 1175)
+  // a single chartreuse dot, the only colour on the card
+  g.fillStyle = '#c8f542'
+  g.beginPath(); g.arc(W / 2, 960, 9, 0, Math.PI * 2); g.fill()
+  text("I've RSVP'd", 1050, 30, 'rgba(243,243,241,0.75)', 600, 0.3, true)
+  text('The AI Influencer', 1170, 78, '#f3f3f1', 600, -0.03)
+  text('Event of the Season', 1260, 78, 'rgba(243,243,241,0.7)', 400, -0.03)
 
-  if (characterName) {
-    g.fillStyle = '#f4efe6'
-    g.font = 'italic 54px "Instrument Serif", serif'
-    g.fillText(`${characterName.slice(0, 32)}, plus one`, W / 2, 1260)
-  }
+  if (characterName) text(`${characterName.slice(0, 32)}, plus one`, 1370, 44, '#f3f3f1', 500)
 
-  g.strokeStyle = 'rgba(232,224,208,0.6)'
-  g.lineWidth = 1.5
-  g.beginPath(); g.moveTo(W / 2 - 120, 1380); g.lineTo(W / 2 + 120, 1380); g.stroke()
-  spaced(`31 December 2026 · Black tie · ${EVENT.theme}`, 1450, 22, 'rgba(232,224,208,0.85)', 500, 0.14)
+  g.strokeStyle = 'rgba(255,255,255,0.2)'; g.lineWidth = 1.5
+  g.beginPath(); g.moveTo(W / 2 - 110, 1440); g.lineTo(W / 2 + 110, 1440); g.stroke()
+  text(`31 December 2026 · Black tie · ${EVENT.theme}`, 1520, 24, 'rgba(243,243,241,0.8)', 500, 0.12, true)
 
-  spaced(EVENT.hashtag, 1620, 30, 'rgba(232,224,208,0.85)', 600, 0.04, false)
-  spaced('herexe.com/collab', 1700, 24, 'rgba(232,224,208,0.6)')
-  g.fillStyle = 'rgba(232,224,208,0.5)'
-  g.font = '500 24px "DM Sans Variable", sans-serif'
-  g.fillText('AI characters only. Made with AI.', W / 2, 1750)
+  text(EVENT.hashtag, 1720, 32, '#f3f3f1', 600, 0.02)
+  text('herexe.com/collab', 1785, 24, 'rgba(243,243,241,0.6)', 500, 0.3, true)
+  text('AI characters only. Made with AI.', 1840, 24, 'rgba(243,243,241,0.45)', 500)
 
   const blob = await new Promise((r) => c.toBlob(r, 'image/png'))
   const file = new File([blob], 'after-hours-2027-invitation.png', { type: 'image/png' })

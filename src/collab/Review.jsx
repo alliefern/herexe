@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { EVENT, PHOTO_OPS } from './content'
+import { HERO, EVENT, PHOTO_OPS } from './content'
+import GlassPage from './GlassPage'
 
 const KEY = 'collab-admin-key'
 const TABS = ['pending', 'approved', 'waitlist', 'rejected']
@@ -53,16 +54,19 @@ export default function Review() {
 
   if (preview) {
     return (
+      <GlassPage photo="review" img={HERO.review} eyebrow="Door list" lines={['The door list']}>
       <main className="cx-shell wide">
         <section className="cx-card"><h1 className="cx-title">Review</h1>
           <p className="cx-lede sm">Supabase isn't connected yet, so there's nothing to review. See COLLAB.md for setup.</p>
         </section>
       </main>
+      </GlassPage>
     )
   }
 
   if (!apps) {
     return (
+      <GlassPage photo="review" img={HERO.review} eyebrow="Door list" lines={['The door list']}>
       <main className="cx-shell">
         <form className="cx-card" onSubmit={(e) => { e.preventDefault(); load() }}>
           <p className="cx-eyebrow">{EVENT.name}</p>
@@ -75,6 +79,7 @@ export default function Review() {
           <div className="cx-nav"><button className="cx-btn">Open the list</button></div>
         </form>
       </main>
+      </GlassPage>
     )
   }
 
@@ -82,6 +87,8 @@ export default function Review() {
   const shown = apps.filter((a) => a.status === tab)
 
   return (
+    <GlassPage photo="review" img={HERO.review} eyebrow="Door list" lines={[`${apps.length} RSVPs`]}
+      nav={<a className="gx-tab-link" href="/collab/backstage">Backstage</a>}>
     <main className="cx-shell wide">
       <header className="cx-review-head">
         <div>
@@ -104,6 +111,7 @@ export default function Review() {
         {shown.map((a) => <AppCard key={a.id} app={a} onDecide={decide} onLounge={lounge} />)}
       </div>
     </main>
+    </GlassPage>
   )
 }
 

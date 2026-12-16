@@ -1,0 +1,174 @@
+/* ── Glass look on every /collab page (Allie, 16 Dec) ──
+   Same palette as the lounge (lounge/lounge-glass.css): black and charcoal, simple sans serif,
+   chartreuse only on small details, no red. Loaded after collab.css, so it wins. */
+:root {
+  --display: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+  --serif: var(--display);
+  --ink: #050505;
+  --ice: #f3f3f1;
+  --pink: #dcdcda;
+  --hot: #f3f3f1;
+  --lime: #8e8e8c;
+  --silver: #a9a9a7;
+  --cherry: #2f2f31;
+  --oxblood: #1d1d1f;
+  --acc: #c8f542;
+  --line: rgba(255, 255, 255, 0.09);
+  --glass: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+}
+body { background: var(--ink); }
+::selection { background: var(--acc); color: var(--ink); }
+:focus-visible { outline-color: var(--acc); }
+
+/* No italics anywhere now that the serif is gone. */
+.cx-wm, .cx-add span, .tf-wall span, .kx-venue figcaption b, .cx-hero em { font-style: normal; }
+:where(.cx-hero, .cx-title, .cx-h2, .tf-h, .tf-title, .tf-name) { font-weight: 600; letter-spacing: -0.025em; }
+.cx-h2 { font-size: 24px; }
+.cx-eyebrow, .tf-label, .tf-facts dt { color: var(--silver); letter-spacing: 0.2em; }
+.cx-presenter { color: var(--silver); }
+.cx-error, .tf-error { color: var(--ice); }
+.cx-error:not(:empty)::before, .tf-error:not(:empty)::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--acc); vertical-align: 2px; }
+
+/* ── Glass panels ── */
+.cx-card, .cx-app, .cx-share {
+  border-radius: 22px; border: 1px solid var(--line); background: var(--glass);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+.cx-honest { border-left: 0; border: 1px solid var(--line); border-radius: 16px; background: rgba(255, 255, 255, 0.035); }
+.cx-honest .cx-eyebrow, .cx-timeline span, .cx-h2 a { color: var(--silver); }
+.cx-goodbad > div { border-radius: 14px; }
+.cx-goodbad .bad { border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.03); }
+.cx-goodbad .bad .cx-eyebrow { color: var(--silver); }
+.cx-cap { border-radius: 12px; }
+.cx-cap.over { background: var(--ice); color: var(--ink); box-shadow: 0 0 0 2px var(--acc); }
+.cx-app-photos img, .cx-thumb, .cx-add { border-radius: 12px; }
+.cx-app-photos .outfit img { outline-color: rgba(255, 255, 255, 0.4); }
+.cx-preview { border-radius: 12px; }
+
+/* inputs */
+.cx-input { border-radius: 0; }
+textarea.cx-input, .lx-glassy-input { border-radius: 14px; background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.14); }
+.cx-check input { accent-color: var(--acc); }
+
+/* chips, options, tabs */
+.cx-chip, .tf-opt, .cx-tabs button {
+  position: relative; overflow: hidden; isolation: isolate; border-radius: 14px;
+  border-color: rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04);
+  transition: background 0.25s, border-color 0.25s, color 0.25s, transform 0.25s var(--ease);
+}
+.cx-chip:hover, .tf-opt:hover, .cx-tabs button:hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.08); transform: translateY(-1px); }
+.cx-chip.on, .cx-tabs button.on { background: var(--ice); border-color: var(--ice); color: var(--ink); }
+.tf-opt.on { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.6); }
+.tf-opt kbd { border-radius: 7px; border-color: rgba(255, 255, 255, 0.35); }
+.tf-opt.on kbd { background: var(--acc); border-color: var(--acc); color: var(--ink); }
+.tf-arrows button { background: rgba(255, 255, 255, 0.1); color: var(--ice); border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(12px); transition: background 0.2s, transform 0.2s var(--ease); }
+.tf-arrows button:first-child { border-radius: 12px 0 0 12px; }
+.tf-arrows button:last-child { border-radius: 0 12px 12px 0; }
+.tf-arrows button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+.tf-arrows button:active:not(:disabled) { transform: scale(0.94); }
+.tf-bar span { background: var(--acc); }
+
+/* ── Buttons that answer you (pointer light comes from src/collab/reactive.js) ── */
+.cx-btn {
+  position: relative; overflow: hidden; isolation: isolate; border-radius: 14px; min-height: 50px; padding: 0 24px;
+  letter-spacing: 0.08em; font-size: 12px;
+  transition: transform 0.3s var(--ease), background 0.25s, border-color 0.25s, box-shadow 0.3s, color 0.25s;
+}
+.cx-btn.sm { min-height: 40px; padding: 0 16px; font-size: 12px; }
+.cx-btn::after, :is(.cx-chip, .tf-opt, .cx-tabs button, .lx-op-toggles button)::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.22), transparent 70%);
+}
+:is(.cx-btn, .cx-chip, .tf-opt, .cx-tabs button, .lx-op-toggles button):hover::after { opacity: 1; }
+.cx-btn:hover:not(:disabled) { background: #ffffff; border-color: #ffffff; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 255, 255, 0.05); }
+.cx-btn:active:not(:disabled) { transform: translateY(0) scale(0.96); transition-duration: 0.1s; }
+.cx-btn.ghost { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.16); color: var(--ice); }
+.cx-btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.32); }
+.lx-op-toggles button { position: relative; overflow: hidden; isolation: isolate; border-radius: 12px; }
+
+/* ── The shared page shell (GlassPage.jsx): smaller hero, the page in a glass frame ── */
+.gx-hero.sm { height: clamp(320px, 46vh, 460px); }
+.gx-hero.sm .gx-hero-copy { padding-bottom: 80px; }
+.gx-hero.sm .gx-h1 { font-size: clamp(36px, 6vw, 72px); }
+.lx.glass .gx-frame {
+  position: relative; z-index: 2; width: min(1380px, calc(100% - 2 * clamp(12px, 2.4vw, 28px))); margin: -96px auto 0; padding-bottom: 20px;
+  border: 1px solid var(--line); border-radius: 28px;
+  background: linear-gradient(180deg, rgba(22, 22, 24, 0.72), rgba(10, 10, 11, 0.94) 340px, rgba(8, 8, 9, 0.96));
+  box-shadow: 0 -20px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.gx-frame > .cx-shell { padding-top: clamp(22px, 3vw, 34px); }
+.gx-frame > .cx-shell > .cx-card { background: transparent; border: 0; box-shadow: none; backdrop-filter: none; padding-top: 0; }
+.gx-frame .cx-footer { margin-top: 10px; }
+.gx-tab-link { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 14px; font-size: 13px; color: rgba(243, 243, 241, 0.8); text-decoration: none; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.05); transition: background 0.2s; }
+.gx-tab-link:hover { background: rgba(255, 255, 255, 0.12); color: var(--ice); }
+.gx-page .gx-me { gap: 6px; }
+@media (max-width: 899px) {
+  .lx.glass .gx-frame { margin-top: -80px; width: calc(100% - 16px); border-radius: 24px; }
+  .gx-page .gx-me { display: none; }
+  .gx-hero.sm { height: clamp(300px, 46vh, 420px); }
+}
+
+/* Venue kit cards */
+.kx-venue img, .kx-venue figure > span { border-radius: 16px; border-color: var(--line); transition: transform 0.4s var(--ease), border-color 0.25s; }
+.kx-venue a:hover img { transform: translateY(-3px); border-color: rgba(255, 255, 255, 0.3); }
+.kx-venue figure > span { color: var(--silver); background: rgba(255, 255, 255, 0.03); }
+.kx-venue figcaption b { font-weight: 600; font-size: 17px; }
+.kx-dl { color: var(--ice); }
+.kx-dl::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--acc); vertical-align: 2px; }
+
+/* ── RSVP form: the venue fades in behind every screen ── */
+.tf-hero-bg { opacity: 1; filter: none; mask-image: none; -webkit-mask-image: none; background: none; }
+.tf-welcome.has-photo .tf-hero-bg { opacity: 1; }
+.tf-hero-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; filter: brightness(0.62) saturate(0.9); animation: tf-settle 2.4s var(--ease) both; }
+.tf-hero-bg::after { content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(5, 5, 5, 0.5) 0%, rgba(5, 5, 5, 0.3) 30%, rgba(5, 5, 5, 0.7) 62%, var(--ink) 92%); }
+@keyframes tf-settle { from { opacity: 0; transform: scale(1.12); } }
+.tf-welcome::after { background: radial-gradient(70% 80% at 30% 55%, rgba(5, 5, 5, 0.6), transparent 75%); }
+.tf-done::before, .tf-center::before { content: none; }
+:where(.tf > *:not(.tf-hero-bg, .tf-bar)) { position: relative; z-index: 1; }
+.tf-q-screen .tf-hero-bg img { filter: brightness(0.4) saturate(0.8) blur(2px); object-position: center 30%; }
+.tf-q-screen .tf-hero-bg::after { background: linear-gradient(180deg, rgba(5, 5, 5, 0.55) 0%, rgba(5, 5, 5, 0.8) 40%, var(--ink) 75%); }
+.tf-bar { z-index: 6 !important; }
+.tf-center .tf-hero-bg img { filter: brightness(0.45) saturate(0.85); }
+.tf-done .tf-hero-bg img { object-position: center 40%; }
+.tf-welcome-in, .tf-done-in, .tf-center .tf-welcome-in { z-index: 1; }
+
+.tf-welcome .gx-brand.big, .tf-done .gx-brand.big { align-items: flex-start; margin-bottom: 22px; }
+.tf-welcome .gx-eyebrow, .tf-done .gx-eyebrow { margin-bottom: 16px; }
+.gx-title { display: flex; flex-direction: column; font-size: clamp(42px, min(7vw, 10vh), 92px); line-height: 0.98; letter-spacing: -0.035em; margin-bottom: 18px; }
+.gx-title span + span { color: rgba(243, 243, 241, 0.72); font-weight: 400; }
+.tf-top .gx-brand b { font-size: 13px; }
+.tf-honest { border-left-color: rgba(255, 255, 255, 0.3); }
+.tf-extras li::before { content: ''; width: 5px; height: 5px; top: 0.6em; border-radius: 50%; background: var(--acc); }
+.tf-next { border-left-color: var(--line); }
+.tf-yesno, .tf-door { border-color: var(--line); }
+@media (prefers-reduced-motion: reduce) { .tf-hero-bg img { animation: none; } }
+@media (max-width: 600px) { .gx-title { font-size: clamp(36px, 10vw, 46px); } }
+
+/* ── First-visit intro: the page blurred behind a dim veil, the logo traced in white ── */
+.ah-intro {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; cursor: pointer;
+  background: rgba(8, 8, 9, 0.5); backdrop-filter: blur(22px) saturate(120%); -webkit-backdrop-filter: blur(22px) saturate(120%);
+}
+.ah-intro svg { width: min(560px, 78vw); height: auto; overflow: visible; filter: drop-shadow(0 8px 40px rgba(0, 0, 0, 0.5)); }
+.ah-intro path { fill: #fff; fill-opacity: 0; stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; }
+.ah-intro-skip { position: absolute; right: 22px; bottom: calc(22px + env(safe-area-inset-bottom)); padding: 8px 14px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); color: rgba(243, 243, 241, 0.75); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+.ah-intro-skip:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.tf-welcome-in { max-width: 880px; }
+.gx-title { font-size: clamp(38px, min(5.4vw, 7.2vh), 80px); }
+@media (min-width: 700px) { .gx-title span { white-space: nowrap; } }
+.tf-welcome .gx-brand.big { margin-bottom: 14px; }
+.tf-welcome .tf-extras { grid-template-columns: repeat(2, minmax(0, auto)); column-gap: 28px; }
+@media (max-width: 700px) { .tf-welcome .tf-extras { grid-template-columns: 1fr; } }
+.tf-bottom { pointer-events: none; }
+.tf-bottom > * { pointer-events: auto; }
+.tf-done-in { max-height: calc(100dvh - 70px); }
+
+/* Brighter photos (the white step and repeat wall) get pulled down further so the headline still reads. */
+.gx-hero[data-photo='friends'] .gx-hero-img img { object-position: center 8%; filter: brightness(0.5) saturate(0.85); }
+.gx-hero:is([data-photo='kit'], [data-photo='review'], [data-photo='prompts']) .gx-hero-img img { filter: brightness(0.55) saturate(0.85); }
+.lx.glass .lx-stats div { border-radius: 16px; border-color: var(--line); background: rgba(255, 255, 255, 0.03); }
+.lx.glass .lx-stats .over { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.06); }
+.lx.glass .lx-stats b { font-weight: 600; }
