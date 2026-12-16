@@ -1,0 +1,265 @@
+/* ── Glass lounge (Allie, 16 Dec) ──
+   The venue photo fades into black, glass panels, plain sans serif, no red.
+   Black and charcoal, with her.exe chartreuse kept to small details (about 5%).
+   Everything is scoped to .lx.glass so the RSVP form and backstage keep their look. */
+.lx.glass {
+  --ink: #050505;
+  --char: #121213;
+  --char-2: #1b1b1d;
+  --ice: #f3f3f1;
+  --pink: #dcdcda;
+  --hot: #f3f3f1;
+  --lime: #8e8e8c;
+  --silver: #a9a9a7;
+  --cherry: #2f2f31;
+  --oxblood: #1d1d1f;
+  --gold: #c4c4c2;
+  --gold-soft: rgba(255, 255, 255, 0.14);
+  --acc: #c8f542;
+  --acc-soft: rgba(200, 245, 66, 0.14);
+  --line: rgba(255, 255, 255, 0.09);
+  --glass: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  --display: var(--sans);
+  --serif: var(--sans);
+  --r: 20px;
+  --barH: 88px;
+  min-height: 100dvh;
+  background: var(--ink);
+  color: var(--ice);
+  font-family: var(--sans);
+}
+.lx.glass ::selection { background: var(--acc); color: var(--ink); }
+.lx.glass :focus-visible { outline-color: var(--acc); }
+
+/* Everything that used Instrument Serif italics is now upright sans. */
+.lx.glass :where(.lx-me, .lx-h3, .lx-op h3, .lx-kit b, .lx-invbar-k, .lx-todo-calm, .lx-quote, .lx-caption, .lx-script, .lx-together,
+  .lx-shoot-n, .lx-guest-ph, .lx-portrait, .lx-portrait span, .lx-loading, .lx-op-name, .lx-face, .lx-drop, .pl-t, .pl-refl, .pl-who li > b) {
+  font-style: normal;
+}
+.lx.glass :where(.lx-h1, .lx-h2, .lx-h3, .lx-todo-h, .lx-invbar b, .lx-op h3, .lx-kit b, .pl-t, .lx-guest .lx-h3) {
+  font-weight: 600; letter-spacing: -0.02em;
+}
+.lx.glass .lx-h2 { font-size: 22px; }
+.lx.glass .lx-block .lx-h2 { font-size: 22px; }
+.lx.glass .lx-h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1; }
+.lx.glass .lx-h1.md { font-size: clamp(28px, 4vw, 40px); }
+.lx.glass .lx-gold, .lx.glass .cx-eyebrow, .lx.glass .lx-todo-sub, .lx.glass .lx-k { color: var(--silver); letter-spacing: 0.18em; }
+.lx.glass .lx-shell { animation: none; }
+
+/* ── The bar: wordmark, tabs, you ── */
+.gx-bar {
+  position: sticky; top: 12px; z-index: 7; display: flex; align-items: center; gap: 16px;
+  height: 64px; margin: 12px clamp(12px, 2.4vw, 28px) calc(-1 * var(--barH)); padding: 0 10px 0 22px;
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 22px;
+  background: linear-gradient(180deg, rgba(20, 20, 22, 0.42), rgba(10, 10, 10, 0.28));
+  backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background 0.4s, border-color 0.4s;
+}
+.lx.glass.scrolled .gx-bar { background: rgba(14, 14, 15, 0.78); border-color: var(--line); }
+.gx-brand { display: flex; flex-direction: column; gap: 3px; flex: none; text-decoration: none; color: var(--ice); }
+.gx-brand b { font-weight: 700; font-size: 15px; letter-spacing: 0.16em; line-height: 1; }
+.gx-brand small { font-weight: 500; font-size: 9px; letter-spacing: 0.32em; color: var(--silver); line-height: 1; }
+.gx-brand.big { align-items: center; gap: 8px; margin-bottom: 30px; }
+.gx-brand.big b { font-size: 22px; } .gx-brand.big small { font-size: 11px; }
+
+.gx-tabs { flex: 1; display: flex; justify-content: center; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px; }
+.gx-tabs::-webkit-scrollbar { display: none; }
+.gx-tabs button {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; overflow: hidden;
+  border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.05);
+  font-size: 13px; font-weight: 500; letter-spacing: 0; color: rgba(243, 243, 241, 0.75);
+  transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.25s var(--ease);
+}
+.gx-tabs button:hover { color: var(--ice); background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+.gx-tabs button:active { transform: scale(0.96); }
+.gx-tabs button.on { background: rgba(5, 5, 5, 0.82); border-color: rgba(255, 255, 255, 0.16); color: var(--ice); }
+.gx-tabs button.on::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px var(--acc); }
+.gx-tabs i { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ice); color: var(--ink); font-style: normal; font-size: 10px; font-weight: 700; }
+.gx-me { display: flex; align-items: center; gap: 10px; flex: none; font-size: 13px; font-weight: 500; color: rgba(243, 243, 241, 0.85); }
+.gx-me .lx-face { border-color: rgba(255, 255, 255, 0.3); }
+
+/* ── Hero: the venue, fading into black ── */
+.gx-hero { position: relative; display: grid; place-items: center; height: clamp(420px, 66vh, 640px); padding-top: var(--barH); overflow: hidden; isolation: isolate; }
+.gx-hero-img { position: absolute; inset: 0; z-index: -1; }
+.gx-hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 55%; transform-origin: 50% 30%; }
+.gx-hero-img::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 5, 5, 0.55) 0%, rgba(5, 5, 5, 0.12) 26%, rgba(5, 5, 5, 0.25) 52%, rgba(5, 5, 5, 0.86) 80%, var(--ink) 100%),
+    radial-gradient(120% 70% at 50% 45%, transparent 40%, rgba(5, 5, 5, 0.5) 100%);
+}
+.gx-hero-copy { text-align: center; padding: 0 20px 70px; }
+.gx-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 8px 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(10, 10, 10, 0.35); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(243, 243, 241, 0.85); }
+.gx-eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px var(--acc); animation: gx-pulse 2.4s ease-in-out infinite; }
+@keyframes gx-pulse { 50% { opacity: 0.35; } }
+.gx-h1 { margin: 0; font-weight: 600; font-size: clamp(38px, 7.2vw, 88px); line-height: 0.98; letter-spacing: -0.035em; text-shadow: 0 6px 40px rgba(0, 0, 0, 0.45); }
+.gx-line { display: block; overflow: hidden; padding-bottom: 0.06em; }
+.gx-line > span { display: block; }
+.gx-line + .gx-line > span { color: rgba(243, 243, 241, 0.72); font-weight: 400; }
+
+/* ── The frame the dashboard sits in, lifted over the fade ── */
+.lx.glass .lx-body {
+  position: relative; z-index: 2; width: min(1380px, calc(100% - 2 * clamp(12px, 2.4vw, 28px))); margin: -96px auto 0;
+  border: 1px solid var(--line); border-radius: 28px;
+  background: linear-gradient(180deg, rgba(22, 22, 24, 0.72), rgba(10, 10, 11, 0.94) 340px, rgba(8, 8, 9, 0.96));
+  box-shadow: 0 -20px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.lx.glass .lx-shell { padding-top: clamp(22px, 3vw, 34px); }
+.lx.glass .lx-foot { color: rgba(243, 243, 241, 0.4); }
+
+/* ── Glass panels ── */
+.lx.glass :where(.lx-block, .lx-mycard, .lx-proof, .lx-empty, .lx-row-card, .lx-ask, .lx-attest, .lx-confirm, .lx-rules, .lx-new) {
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--glass);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+.lx.glass .lx-block { padding: clamp(18px, 2.4vw, 28px); }
+
+/* Invitation bar: a slim glass strip */
+.lx.glass .lx-invbar { border-radius: var(--r); border: 1px solid rgba(255, 255, 255, 0.12); background: linear-gradient(100deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)); padding: 16px 18px 16px 22px; }
+.lx.glass .lx-invbar-k { font-size: 13px; color: var(--silver); }
+.lx.glass .lx-invbar b { font-size: 22px; }
+.lx.glass .lx-invbar-s { color: var(--silver); letter-spacing: 0.14em; }
+.lx.glass .lx-seg { border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; padding: 4px; gap: 4px; background: rgba(0, 0, 0, 0.35); }
+.lx.glass .lx-seg button { border-radius: 10px; letter-spacing: 0.08em; transition: background 0.25s, color 0.25s, transform 0.2s var(--ease); }
+.lx.glass .lx-seg button + button { border-left: 0; }
+.lx.glass .lx-seg button:hover { background: rgba(255, 255, 255, 0.08); }
+.lx.glass .lx-seg button:active { transform: scale(0.96); }
+.lx.glass .lx-seg button.on { background: var(--ice); color: var(--ink); }
+.lx.glass .lx-seg button.on.no { background: rgba(255, 255, 255, 0.12); color: var(--ice); text-decoration: none; }
+
+/* Photo ops */
+.lx.glass .lx-op-pic { border-radius: 16px; border: 1px dashed rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.03); color: var(--silver);
+  transition: border-color 0.25s, background 0.25s, transform 0.35s var(--ease); }
+.lx.glass .lx-op-pic:hover { border-color: rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.06); transform: translateY(-3px); }
+.lx.glass .lx-op.in .lx-op-pic { border-style: solid; border-color: rgba(255, 255, 255, 0.3); }
+.lx.glass .lx-op h3 { font-size: 16px; }
+.lx.glass .lx-op p { color: rgba(243, 243, 241, 0.55); }
+.lx.glass .lx-op.table .lx-op-pic { border: 1px solid rgba(255, 255, 255, 0.14); background: radial-gradient(circle at 50% 35%, #2a2a2c, #121213 70%); }
+.lx.glass .lx-op-seat { border-color: rgba(255, 255, 255, 0.35); color: var(--ice); font-weight: 600; font-size: 26px; }
+
+/* What happens next + guest kit */
+.lx.glass .lx-steps li { border-top-color: var(--line); }
+.lx.glass .lx-steps span:first-child { color: var(--silver); }
+.lx.glass .lx-kit li { border-left: 0; border: 1px solid var(--line); border-radius: 16px; background: rgba(255, 255, 255, 0.035); }
+.lx.glass .lx-kit b { font-size: 16px; }
+.lx.glass .lx-kit em { color: var(--silver); }
+
+/* Find friends */
+.lx.glass .lx-guest { border-radius: var(--r); border-color: var(--line); background: var(--glass); }
+.lx.glass button.lx-guest:hover { border-color: rgba(255, 255, 255, 0.28); transform: translateY(-4px); box-shadow: 0 24px 50px rgba(0, 0, 0, 0.4); }
+.lx.glass .lx-guest-pics { border-radius: 14px; background: #161617; }
+.lx.glass .lx-guest-ph { background: radial-gradient(circle at 50% 35%, #2b2b2d, #111112 70%); color: rgba(243, 243, 241, 0.4); font-weight: 500; }
+.lx.glass .lx-guest .lx-h3 { font-size: 18px; }
+.lx.glass .lx-guest-fit { border-color: var(--ink); border-radius: 10px; }
+.lx.glass .lx-portrait { border-radius: 14px; border-color: rgba(255, 255, 255, 0.22); }
+.lx.glass .lx-tags li, .lx.glass .lx-tags i { border-radius: 999px; }
+.lx.glass .lx-tags li.match { border-color: rgba(255, 255, 255, 0.6); }
+.lx.glass .lx-switch { border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.05); }
+.lx.glass .lx-optin.on .lx-switch { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.4); }
+.lx.glass .lx-optin.on .lx-switch::after { background: var(--acc); box-shadow: 0 0 8px rgba(200, 245, 66, 0.6); }
+.lx.glass .lx-together { font-size: 13px; color: var(--silver); }
+
+/* Approvals */
+.lx.glass .lx-proof-img img { border-radius: 14px; }
+.lx.glass .lx-caption { border-left-color: rgba(255, 255, 255, 0.3); font-size: 16px; }
+.lx.glass .lx-note { border-left-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.04); border-radius: 0 12px 12px 0; }
+.lx.glass .lx-note em { color: var(--ice); }
+.lx.glass .lx-pill { border-radius: 999px; }
+.lx.glass .lx-pill.no { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.3); color: var(--silver); }
+.lx.glass .lx-pill.edit { border-color: rgba(255, 255, 255, 0.5); color: var(--ice); }
+.lx.glass .lx-danger, .lx.glass .lx-card-mod figcaption .lx-link { color: var(--silver) !important; border-color: rgba(255, 255, 255, 0.3) !important; }
+
+/* Inputs */
+.lx.glass .lx-select, .lx.glass .lx-text, .lx.glass textarea.cx-input { border-radius: 12px; background: rgba(0, 0, 0, 0.35); border-color: rgba(255, 255, 255, 0.14); }
+.lx.glass .cx-check input, .lx.glass .lx-toggle input { accent-color: var(--acc); }
+
+/* ── Buttons that answer you ── */
+.lx.glass .cx-btn {
+  position: relative; overflow: hidden; isolation: isolate; border-radius: 14px; min-height: 48px; padding: 0 22px;
+  letter-spacing: 0.08em; font-size: 12px;
+  transition: transform 0.3s var(--ease), background 0.25s, border-color 0.25s, box-shadow 0.3s, color 0.25s;
+}
+.lx.glass .cx-btn.sm { min-height: 38px; padding: 0 16px; font-size: 12px; }
+.lx.glass .cx-btn.xs { min-height: 32px; padding: 0 12px; border-radius: 10px; font-size: 11px; }
+.lx.glass .cx-btn::after, .lx.glass :is(.gx-tabs button, .lx-seg button, .lx-check-t, button.lx-guest)::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.22), transparent 70%);
+}
+.lx.glass button.lx-guest { position: relative; overflow: hidden; isolation: isolate; }
+.lx.glass :is(.cx-btn, .gx-tabs button, .lx-seg button, .lx-check-t, button.lx-guest):hover::after { opacity: 1; }
+.lx.glass .cx-btn:hover:not(:disabled) { background: #ffffff; border-color: #ffffff; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 255, 255, 0.05); }
+.lx.glass .cx-btn:active:not(:disabled) { transform: translateY(0) scale(0.96); transition-duration: 0.1s; }
+.lx.glass .cx-btn.ghost { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.16); color: var(--ice); }
+.lx.glass .cx-btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.32); }
+.lx.glass .cx-btn.danger { background: var(--char-2); border-color: rgba(255, 255, 255, 0.2); color: var(--ice); }
+.lx.glass .cx-btn.danger:hover:not(:disabled) { background: #2a2a2c; border-color: rgba(255, 255, 255, 0.35); }
+
+/* ── To-do rail ── */
+.lx.glass .lx-todo-head { background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)); border-bottom: 1px solid var(--line); border-radius: 0 28px 0 0; }
+.lx.glass .lx-todo-h { font-size: 28px; }
+.lx.glass .lx-todo-head .lx-gold { color: var(--acc); }
+.lx.glass .lx-todo-sub span { color: var(--silver); }
+.lx.glass .lx-check li { border-top-color: var(--line); }
+.lx.glass .lx-check li:last-child { border-bottom-color: var(--line); }
+.lx.glass .lx-check-t { position: relative; overflow: hidden; isolation: isolate; border-radius: 10px; padding-left: 6px; padding-right: 6px; transition: background 0.2s; }
+.lx.glass .lx-check-t:hover { background: rgba(255, 255, 255, 0.03); }
+.lx.glass .lx-check-t:hover span { color: var(--ice); }
+.lx.glass button.lx-box { transition: border-color 0.2s, transform 0.2s var(--ease); }
+.lx.glass button.lx-box:hover { border-color: var(--acc); transform: scale(1.1); }
+.lx.glass .lx-check li.done .lx-box { background: var(--acc); border-color: var(--acc); color: var(--ink); }
+.lx.glass .lx-sheet { border-radius: 24px; border-color: rgba(255, 255, 255, 0.12); background: rgba(16, 16, 17, 0.92); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+.lx.glass .lx-toast { border-radius: 14px; background: rgba(243, 243, 241, 0.95); }
+
+@media (min-width: 1100px) {
+  .lx.glass .lx-todo { top: calc(var(--barH) + 8px); max-height: calc(100dvh - var(--barH) - 16px); border-left-color: var(--line); }
+}
+@media (max-width: 1099px) {
+  .lx.glass .lx-todo-bar { background: rgba(14, 14, 15, 0.86); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid rgba(255, 255, 255, 0.12); }
+  .lx.glass .lx-todo-bar small { color: var(--silver); }
+  .lx.glass .lx-todo-bar small::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--acc); vertical-align: 1px; }
+  .lx.glass .lx-todo-bar i { border-color: rgba(255, 255, 255, 0.25); }
+  .lx.glass .lx-todo-in { background: rgba(14, 14, 15, 0.97); border-radius: 24px 24px 0 0; }
+  .lx.glass .lx-todo-head { border-radius: 24px 24px 0 0; }
+}
+
+/* ── Prompt library ── */
+.lx.glass .pl-cats button.on, .lx.glass .pl-chips button.on, .lx.glass .pl-slides button.on { background: var(--ice); border-color: var(--ice); color: var(--ink); }
+.lx.glass :is(.pl-cats, .pl-chips, .pl-slides) button { position: relative; transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s var(--ease); }
+.lx.glass :is(.pl-cats, .pl-chips, .pl-slides) button:hover { border-color: rgba(255, 255, 255, 0.4); transform: translateY(-1px); }
+.lx.glass .pl-pic, .lx.glass .pl-pic.selfies, .lx.glass .pl-pic.table, .lx.glass .pl-pic.after, .lx.glass .pl-pic.sunrise, .lx.glass .pl-pic.midnight {
+  border-radius: 14px; border-color: var(--line); background: radial-gradient(circle at 30% 30%, #2c2c2e, #141415 60%, #0b0b0c);
+}
+.lx.glass .pl-card:hover .pl-pic { border-color: rgba(255, 255, 255, 0.3); }
+.lx.glass .pl-t { font-size: 16px; }
+.lx.glass .pl-tags i.g { color: var(--ice); }
+.lx.glass .pl-ref { border-radius: 12px; border-color: rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.04); }
+.lx.glass .pl-ref.add { border-color: rgba(255, 255, 255, 0.2); color: var(--silver); }
+.lx.glass .pl-n { border-color: rgba(255, 255, 255, 0.3); color: var(--ice); }
+.lx.glass .pl-count b { color: var(--ice); font-weight: 600; }
+.lx.glass .pl-count input { accent-color: var(--acc); }
+.lx.glass .pl-warn { border-left-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.04); }
+.lx.glass .pl-out { background: rgba(255, 255, 255, 0.03); border-top-color: var(--line); border-radius: 0 0 var(--r) var(--r); }
+.lx.glass .pl-order li { border-radius: 10px; }
+.lx.glass .pl-order b { color: var(--silver); }
+
+/* ── Phones ── */
+@media (max-width: 899px) {
+  .lx.glass { --barH: 112px; }
+  .gx-bar { flex-wrap: wrap; height: auto; gap: 8px 12px; padding: 12px 12px 8px 16px; top: 8px; margin-top: 8px; border-radius: 20px; }
+  .gx-brand { flex: 1; }
+  .gx-brand b { font-size: 13px; }
+  .gx-me > span:first-child { display: none; }
+  .gx-tabs { order: 3; flex-basis: 100%; justify-content: flex-start; margin: 0 -12px 0 -16px; padding: 0 12px 4px 16px; }
+  .gx-tabs button { height: 36px; padding: 0 13px; font-size: 12.5px; }
+  .gx-hero { height: clamp(400px, 64vh, 560px); }
+  .gx-hero-copy { padding-bottom: 80px; }
+  .gx-eyebrow { font-size: 10px; letter-spacing: 0.16em; }
+  .lx.glass .lx-body { margin-top: -80px; width: calc(100% - 16px); border-radius: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-eyebrow i { animation: none; }
+  .lx.glass *, .lx.glass *::after { transition-duration: 0.01ms !important; }
+}

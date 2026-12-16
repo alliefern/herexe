@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './lounge.css'
+import './lounge-glass.css'
+import { useGlassMotion, useReactiveButtons } from './motion'
 import { EVENT, KIT, KIT_CONTENTS, TIMELINE, PHOTO_OPS, PAIR_KINDS, OP_NAME, LOUNGE_RULES } from '../content'
 import { loungeClient, takeKeyFromLink, forgetKey, forceDemo, ago, initials } from './api'
 import PromptLibrary from './Prompts'
@@ -56,8 +58,12 @@ export default function Lounge() {
     }
   }
 
+  const root = useRef(null)
+  useReactiveButtons(root)
+  useGlassMotion(root, tab, !!data)
+
   if (state === 'nokey' || state === 'preview' || state === 'error') return <Door state={state} />
-  if (!data) return <main className="lx-shell"><p className="lx-loading">Checking the list…</p></main>
+  if (!data) return <div className="lx glass"><main className="lx-shell"><p className="lx-loading">Checking the list…</p></main></div>
 
   const byId = Object.fromEntries(data.guests.map((g) => [g.id, g]))
   byId[data.me.id] = { ...data.me, ...(byId[data.me.id] || {}) }
@@ -66,28 +72,40 @@ export default function Lounge() {
   const ctx = { data, byId, act, client, say, go }
 
   return (
-    <div className="lx">
+    <div className="lx glass" ref={root}>
       {client.demo && <p className="lx-demo">Preview with sample guests. Nothing here is real or saved.</p>}
-      <header className="lx-top">
-        <a className="lx-brand" href="#invite" onClick={(e) => { e.preventDefault(); go('invite') }}>
-          <span className="lx-seal" aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
-          <span><b>{EVENT.name}</b><small>The guest lounge</small></span>
+      <header className="gx-bar">
+        <a className="gx-brand" href="#invite" onClick={(e) => { e.preventDefault(); go('invite') }} aria-label={`${EVENT.name}, a her.exe event`}>
+          <b>AFTER HOURS: 2027</b>
+          <small>A HER.EXE EVENT</small>
         </a>
-        <span className="lx-me">
-          <Face g={byId[data.me.id]} size={36} />
+        <nav className="gx-tabs" aria-label="Lounge sections">
+          {TABS.map(([k, label]) => {
+            const n = k === 'approve' ? waiting : k === 'friends' ? asks : 0
+            return (
+              <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>
+                {label}{n > 0 && <i aria-label={`${n} waiting`}>{n}</i>}
+              </button>
+            )
+          })}
+        </nav>
+        <span className="gx-me">
           <span>{data.me.character_name}</span>
+          <Face g={byId[data.me.id]} size={36} />
         </span>
       </header>
-      <nav className="lx-tabs" aria-label="Lounge sections">
-        {TABS.map(([k, label]) => {
-          const n = k === 'approve' ? waiting : k === 'friends' ? asks : 0
-          return (
-            <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>
-              {label}{n > 0 && <i aria-label={`${n} waiting`}>{n}</i>}
-            </button>
-          )
-        })}
-      </nav>
+      <section className="gx-hero" aria-labelledby="gx-title">
+        <div className="gx-hero-img" aria-hidden="true">
+          <img src="/collab/venue/after-hours-arrival.webp" alt="" fetchpriority="high" />
+        </div>
+        <div className="gx-hero-copy">
+          <p className="gx-eyebrow"><i aria-hidden="true" /> The guest lounge · New Year’s Eve</p>
+          <h1 className="gx-h1" id="gx-title">
+            <span className="gx-line"><span>The AI Influencer</span></span>
+            <span className="gx-line"><span>Event of the Season</span></span>
+          </h1>
+        </div>
+      </section>
       <div className="lx-body">
         <main className="lx-shell" key={tab}>
           {tab === 'invite' && <Invitation {...ctx} />}
@@ -264,9 +282,8 @@ export function Modal({ onClose, label, small, children }) {
 // No key, preview build, or a dead link.
 function Door({ state }) {
   return (
-    <main className="lx-shell narrow lx-door">
-      <span className="lx-seal big" aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
-      <p className="cx-eyebrow">{EVENT.name}</p>
+    <div className="lx glass"><main className="lx-shell narrow lx-door">
+      <p className="gx-brand big"><b>AFTER HOURS: 2027</b><small>A HER.EXE EVENT</small></p>
       <h1 className="lx-h1">Members of the party only.</h1>
       {state === 'preview' ? (
         <p className="lx-lede">The lounge isn’t connected yet. <a href="?demo">Have a look around the preview</a>.</p>
@@ -279,7 +296,7 @@ function Door({ state }) {
         </p>
       )}
       <p className="cx-fine">Still want an invitation? <a href="/collab">Request one here</a>{forceDemo() ? '' : ' while the list is open'}.</p>
-    </main>
+    </main></div>
   )
 }
 
@@ -293,7 +310,6 @@ function Invitation({ data, act, client, say }) {
   return (
     <>
       <section className="lx-invbar">
-        <span className="lx-seal sm" aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
         <p>
           <span className="lx-invbar-k">Kate Francis requests the pleasure of</span>
           <b>{me.character_name}</b>
