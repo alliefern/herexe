@@ -80,7 +80,7 @@
 .gx-me .lx-face { border-color: rgba(255, 255, 255, 0.3); }
 
 /* ── Hero: the venue, fading into black ── */
-.gx-hero { position: relative; display: grid; place-items: center; height: clamp(420px, 66vh, 640px); padding-top: var(--barH); overflow: hidden; isolation: isolate; }
+.gx-hero { position: relative; display: grid; place-items: center; min-height: clamp(420px, 66vh, 640px); padding-top: calc(var(--barH) + 20px); overflow: hidden; isolation: isolate; }
 .gx-hero-img { position: absolute; inset: 0; z-index: -1; }
 .gx-hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 55%; transform-origin: 50% 30%; filter: brightness(0.72) saturate(0.9); }
 .gx-hero-img::after {
@@ -90,7 +90,7 @@
     radial-gradient(60% 38% at 50% 58%, rgba(5, 5, 5, 0.45), transparent 75%),
     radial-gradient(120% 70% at 50% 45%, transparent 40%, rgba(5, 5, 5, 0.55) 100%);
 }
-.gx-hero-copy { text-align: center; padding: 0 20px 70px; }
+.gx-hero-copy { text-align: center; padding: 0 20px 116px; }
 .gx-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 8px 14px; border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(10, 10, 10, 0.35); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   font-size: 11px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(243, 243, 241, 0.85); }
@@ -185,12 +185,8 @@
 }
 .lx.glass .cx-btn.sm { min-height: 38px; padding: 0 16px; font-size: 12px; }
 .lx.glass .cx-btn.xs { min-height: 32px; padding: 0 12px; border-radius: 10px; font-size: 11px; }
-.lx.glass .cx-btn::after, .lx.glass :is(.gx-tabs button, .lx-seg button, .lx-check-t, button.lx-guest)::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.3s;
-  background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.22), transparent 70%);
-}
+
 .lx.glass button.lx-guest { position: relative; overflow: hidden; isolation: isolate; }
-.lx.glass :is(.cx-btn, .gx-tabs button, .lx-seg button, .lx-check-t, button.lx-guest):hover::after { opacity: 1; }
 .lx.glass .cx-btn:hover:not(:disabled) { background: #ffffff; border-color: #ffffff; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 255, 255, 0.05); }
 .lx.glass .cx-btn:active:not(:disabled) { transform: translateY(0) scale(0.96); transition-duration: 0.1s; }
 .lx.glass .cx-btn.ghost { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.16); color: var(--ice); }
@@ -203,11 +199,13 @@
 .lx.glass .lx-todo-h { font-size: 28px; }
 .lx.glass .lx-todo-head .lx-gold { color: var(--acc); }
 .lx.glass .lx-todo-sub span { color: var(--silver); }
-.lx.glass .lx-check li { border-top-color: var(--line); }
-.lx.glass .lx-check li:last-child { border-bottom-color: var(--line); }
-.lx.glass .lx-check-t { position: relative; overflow: hidden; isolation: isolate; border-radius: 10px; padding-left: 6px; padding-right: 6px; transition: background 0.2s; }
-.lx.glass .lx-check-t:hover { background: rgba(255, 255, 255, 0.03); }
-.lx.glass .lx-check-t:hover span { color: var(--ice); }
+.lx.glass .lx-check { display: grid; gap: 2px; margin: 0 -10px; }
+/* The whole row lights up as one rounded pill, tick box included, so nothing gets cut off. */
+.lx.glass .lx-check li { border: 0; border-radius: 12px; padding: 0 10px; transition: background 0.2s; }
+.lx.glass .lx-check li:hover { background: rgba(255, 255, 255, 0.05); }
+.lx.glass .lx-check-t { padding-left: 0; padding-right: 0; background: none; }
+.lx.glass .lx-check-t:hover { background: none; }
+.lx.glass .lx-check li:hover .lx-check-t span { color: var(--ice); }
 .lx.glass button.lx-box { transition: border-color 0.2s, transform 0.2s var(--ease); }
 .lx.glass button.lx-box:hover { border-color: var(--acc); transform: scale(1.1); }
 .lx.glass .lx-check li.done .lx-box { background: var(--acc); border-color: var(--acc); color: var(--ink); }
@@ -255,8 +253,8 @@
   .gx-me > span:first-child { display: none; }
   .gx-tabs { order: 3; flex-basis: 100%; justify-content: flex-start; margin: 0 -12px 0 -16px; padding: 0 12px 4px 16px; }
   .gx-tabs button { height: 36px; padding: 0 13px; font-size: 12.5px; }
-  .gx-hero { height: clamp(400px, 64vh, 560px); }
-  .gx-hero-copy { padding-bottom: 80px; }
+  .gx-hero { min-height: clamp(400px, 64vh, 560px); }
+  .gx-hero-copy { padding-bottom: 100px; }
   .gx-eyebrow { font-size: 10px; letter-spacing: 0.16em; }
   .lx.glass .lx-body { margin-top: -80px; width: calc(100% - 16px); border-radius: 24px; }
 }

@@ -4,7 +4,6 @@ import '@fontsource-variable/dm-sans'
 import './collab.css'
 import './lounge/lounge-glass.css'
 import './glass.css'
-import { reactiveButtons } from './reactive'
 import Apply from './Apply'
 
 const Intro = lazy(() => import('./Intro'))
@@ -13,7 +12,6 @@ const Kit = lazy(() => import('./Kit'))
 const Lounge = lazy(() => import('./lounge/Lounge'))
 const Backstage = lazy(() => import('./lounge/Backstage'))
 
-reactiveButtons(document)
 
 const path = location.pathname.replace(/\/+$/, '')
 const PAGES = { '/collab/review': Review, '/collab/kit': Kit, '/collab/lounge': Lounge, '/collab/backstage': Backstage }
