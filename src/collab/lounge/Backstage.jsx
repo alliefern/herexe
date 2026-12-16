@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { EVENT, PHOTO_OPS, OP_NAME, MIDNIGHT_SEATS } from '../content'
+import { EVENT, PHOTO_OPS, PAIR_KINDS, OP_NAME, MIDNIGHT_SEATS } from '../content'
 import { backstageClient, forceDemo, ago } from './api'
 import { Face } from './Lounge'
 
 // Same admin key as the door list (/collab/review), kept for this browser tab only.
 const KEY = 'collab-admin-key'
-const TABS = [['guests', 'Guests'], ['proofs', 'For approval'], ['room', 'Lounge moderation'], ['shots', 'Shot list']]
+// "Emailed 3 guests" after a proof goes out (the server sends them automatically).
+const mailed = (r) => (r && r.emailed ? ` Emailed ${r.emailed} guest${r.emailed > 1 ? 's' : ''}.` : '')
+
+const TABS = [['guests', 'Guests'], ['proofs', 'For approval'], ['shots', 'Shot list']]
 
 export default function Backstage() {
   const [key, setKey] = useState(() => sessionStorage.getItem(KEY) || '')
@@ -73,7 +76,6 @@ export default function Backstage() {
 
   const byId = Object.fromEntries(data.guests.map((g) => [g.id, g]))
   const needs = data.proofs.filter((p) => !p.archived_at && p.people.some((x) => x.status === 'edits' || x.status === 'pulled')).length
-  const flags = data.reports.length
   const ctx = { data, byId, act, client, say }
 
   return (
@@ -91,14 +93,13 @@ export default function Backstage() {
       </header>
       <nav className="lx-tabs">
         {TABS.map(([k, label]) => {
-          const n = k === 'proofs' ? needs : k === 'room' ? flags : 0
+          const n = k === 'proofs' ? needs : 0
           return <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{label}{n > 0 && <i>{n}</i>}</button>
         })}
       </nav>
       <main className="lx-shell wide" key={tab}>
         {tab === 'guests' && <Guests {...ctx} />}
         {tab === 'proofs' && <Proofs {...ctx} />}
-        {tab === 'room' && <Moderation {...ctx} />}
         {tab === 'shots' && <Shots {...ctx} />}
       </main>
       <p className={'lx-toast' + (toast ? ' on' : '')} role="status" aria-live="polite">{toast}</p>
@@ -144,7 +145,7 @@ function Guests({ data, act, say }) {
       {midnight > MIDNIGHT_SEATS && (
         <p className="lx-note">More than {MIDNIGHT_SEATS} guests are at Kate’s table. Instagram caps a post at {MIDNIGHT_SEATS} collaborators, so split them across two posts or move someone.</p>
       )}
-      <p className="cx-fine">Everyone who RSVPs is confirmed straight away and gets their lounge link by email. Remove anyone who breaks the house rules and their lounge link stops working at once.</p>
+      <p className="cx-fine">Everyone who RSVPs is confirmed straight away and gets their lounge link by email. Each guest’s card (character photo, outfit, line) shows here exactly as other guests see it in Find friends, and you can take anything down. Remove anyone who breaks the house rules and their lounge link stops working at once.</p>
       <div className="lx-rows">
         {g.map((x) => <GuestRow key={x.id} g={x} act={act} />)}
         {!g.length && <p className="lx-lede sm">No RSVPs yet.</p>}
@@ -187,6 +188,22 @@ function GuestRow({ g, act }) {
         </div>
       </div>
       <div>
+        <span className="lx-k">Their card in Find friends</span>
+        <div className="lx-card-mod">
+          {[['portrait', 'Character photo'], ['outfit', 'Outfit']].map(([f, l]) => (
+            <figure key={f}>
+              {g[f] ? <img src={g[f]} alt={`${g.character_name}, ${l.toLowerCase()}`} /> : <span>No {l.toLowerCase()} yet</span>}
+              <figcaption>{l}{g[f] && <button className="lx-link" onClick={() => confirm(`Take down ${g.character_name}’s ${l.toLowerCase()}? It’s deleted for good.`) && act('clear_card', { id: g.id, field: f }, 'Taken down.')}>Take down</button>}</figcaption>
+            </figure>
+          ))}
+          <div className="lx-grow">
+            <p className="lx-bio">{g.lounge_bio ? `“${g.lounge_bio}”` : <span className="cx-fine">No line yet.</span>}</p>
+            {g.lounge_bio && <button className="lx-link" onClick={() => act('clear_card', { id: g.id, field: 'bio' }, 'Line cleared.')}>Clear line</button>}
+            <p className="cx-fine">Up for: {(g.open_to || []).map((k) => OP_NAME[k]).join(', ') || 'nothing yet'}</p>
+          </div>
+        </div>
+      </div>
+      <div>
         <span className="lx-k">Photo ops</span>
         <div className="lx-op-toggles">
           {PHOTO_OPS.map(([k, n]) => (
@@ -197,8 +214,8 @@ function GuestRow({ g, act }) {
       <div className="cx-actions">
         <button className="cx-btn sm" onClick={mint}>{g.has_link ? 'New lounge link' : 'Make lounge link'}</button>
         {g.has_link && <button className="cx-btn sm ghost" onClick={() => confirm(`Lock ${g.character_name} out of the lounge?`) && act('revoke_link', { id: g.id }, 'Link revoked.')}>Revoke link</button>}
-        <button className="cx-btn sm ghost" onClick={() => act('mute', { id: g.id, muted: !g.lounge_muted }, g.lounge_muted ? 'Posting back on.' : 'Posting paused.')}>
-          {g.lounge_muted ? 'Unpause posting' : 'Pause posting'}
+        <button className="cx-btn sm ghost" onClick={() => act('mute', { id: g.id, muted: !g.lounge_muted }, g.lounge_muted ? 'Their card is unlocked.' : 'Card locked: no new photos or requests.')}>
+          {g.lounge_muted ? 'Unlock their card' : 'Lock their card'}
         </button>
         <button className="cx-btn sm ghost lx-danger" onClick={() => confirm(`Remove ${g.character_name} from the guest list? Their lounge link stops working straight away.`) && act('remove_guest', { id: g.id }, `${g.character_name} is off the list.`)}>
           Remove from the list
@@ -263,7 +280,9 @@ function NewProof({ data, act, client, say }) {
     setBusy(true)
     try {
       const image_path = await client.upload(file)
-      if (await act('proof_create', { image_path, photo_op: op, title, caption, guest_ids: who }, `Sent to ${who.length} guest${who.length > 1 ? 's' : ''} for approval.`)) {
+      const r = await act('proof_create', { image_path, photo_op: op, title, caption, guest_ids: who })
+      if (r) say(`Sent to ${who.length} guest${who.length > 1 ? 's' : ''} for approval.${mailed(r)}`)
+      if (r) {
         setFile(null); setTitle(''); setCaption(''); setWho([])
       }
     } catch (err) { say(err.message) }
@@ -314,7 +333,8 @@ function AdminProof({ p, byId, guests, act, client, say }) {
     setBusy(true)
     try {
       const image_path = await client.upload(file)
-      if (await act('proof_version', { id: p.id, image_path, note }, 'New version sent. Everyone approves again.')) { setMode(''); setFile(null); setNote('') }
+      const r = await act('proof_version', { id: p.id, image_path, note })
+      if (r) { say('New version sent. Everyone approves again.' + mailed(r)); setMode(''); setFile(null); setNote('') }
     } catch (e) { say(e.message) }
     setBusy(false)
   }
@@ -370,7 +390,7 @@ function AdminProof({ p, byId, guests, act, client, say }) {
               ))}
             </div>
             <div className="cx-actions">
-              <button className="cx-btn sm" disabled={!who.length} onClick={async () => { if (await act('proof_people', { id: p.id, guest_ids: who }, 'Updated who’s in it.')) setMode('') }}>Save</button>
+              <button className="cx-btn sm" disabled={!who.length} onClick={async () => { const r = await act('proof_people', { id: p.id, guest_ids: who }); if (r) { say('Updated who’s in it.' + mailed(r)); setMode('') } }}>Save</button>
               <button className="cx-btn sm ghost" onClick={() => setMode('')}>Cancel</button>
             </div>
           </div>
@@ -389,88 +409,26 @@ function AdminProof({ p, byId, guests, act, client, say }) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Lounge moderation
-// ─────────────────────────────────────────────────────────────
-function Moderation({ data, byId, act }) {
-  const reportsFor = (postId, replyId) => data.reports.filter((r) => (postId && r.post_id === postId) || (replyId && r.reply_id === replyId))
-  const flagged = data.posts.filter((p) => reportsFor(p.id).length || p.replies.some((r) => reportsFor(null, r.id).length))
-  const rest = data.posts.filter((p) => !flagged.includes(p))
-  return (
-    <>
-      <p className="lx-lede sm">
-        Everything guests post, hidden posts included. Hiding takes a post out of the lounge straight away (you can undo it).
-        Deleting removes it and its photo for good. Pause someone’s posting from the Guests tab.
-      </p>
-      {flagged.length > 0 && <h2 className="lx-h2">Reported ({data.reports.length})</h2>}
-      {flagged.map((p) => <ModPost key={p.id} p={p} byId={byId} act={act} reportsFor={reportsFor} />)}
-      <h2 className="lx-h2">All posts</h2>
-      {rest.map((p) => <ModPost key={p.id} p={p} byId={byId} act={act} reportsFor={reportsFor} />)}
-      {!data.posts.length && <p className="lx-lede sm">No posts yet.</p>}
-    </>
-  )
-}
-
-function ModPost({ p, byId, act, reportsFor }) {
-  const reports = reportsFor(p.id)
-  const author = byId[p.guest_id]
-  return (
-    <article className={'lx-post mod' + (p.hidden_at ? ' hidden' : '') + (reports.length ? ' flagged' : '')}>
-      <header>
-        <Face g={author} size={36} />
-        <div className="lx-grow"><b>{author?.character_name || 'Removed guest'}</b> <small>{ago(p.created_at)}{p.hidden_at ? ' · Hidden' : ''}</small></div>
-      </header>
-      {reports.map((r) => (
-        <p key={r.id} className="lx-note">Reported by {byId[r.guest_id]?.character_name || 'a guest'}{r.reason ? `: “${r.reason}”` : ''}{' '}
-          <button className="lx-link" onClick={() => act('resolve_report', { id: r.id }, 'Report dismissed.')}>Dismiss</button></p>
-      ))}
-      <p className="lx-body">{p.body}</p>
-      {p.photo && <img className="lx-post-img" src={p.photo} alt="" loading="lazy" />}
-      <div className="cx-actions">
-        <button className="cx-btn sm ghost" onClick={() => act('hide_post', { id: p.id, hidden: !p.hidden_at }, p.hidden_at ? 'Back in the lounge.' : 'Hidden from guests.')}>{p.hidden_at ? 'Unhide' : 'Hide'}</button>
-        <button className="cx-btn sm danger" onClick={() => confirm('Delete this post and its photo for good?') && act('delete_post', { id: p.id }, 'Deleted.')}>Delete for good</button>
-      </div>
-      {p.replies.length > 0 && (
-        <ul className="lx-replies">
-          {p.replies.map((r) => {
-            const rr = reportsFor(null, r.id)
-            return (
-              <li key={r.id} className={(r.hidden_at ? 'hidden' : '') + (rr.length ? ' flagged' : '')}>
-                <Face g={byId[r.guest_id]} size={24} />
-                <div className="lx-grow">
-                  <b>{byId[r.guest_id]?.character_name}</b> {r.body}
-                  {rr.map((x) => <small key={x.id}> · Reported{x.reason ? `: “${x.reason}”` : ''}</small>)}
-                </div>
-                <button className="lx-link" onClick={() => act('hide_reply', { id: r.id, hidden: !r.hidden_at }, r.hidden_at ? 'Reply back.' : 'Reply hidden.')}>{r.hidden_at ? 'Unhide' : 'Hide'}</button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </article>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────
-// Shot list: who wants to be photographed with whom
+// Shot list
 // ─────────────────────────────────────────────────────────────
 function Shots({ data, byId }) {
   const live = data.pairs.filter((p) => ['accepted', 'pending'].includes(p.status))
   return (
     <>
-      <p className="lx-lede sm">Pairs guests set up in Find friends. “Both said yes” means they want to be in the same shot. Pending means one asked and the other hasn’t answered.</p>
-      {PHOTO_OPS.map(([k, n]) => {
+      <p className="lx-lede sm">Pairs guests set up in Find friends. “Both said yes” means it’s on both their to-do lists. Pending means one asked and the other hasn’t answered.</p>
+      {[...PAIR_KINDS.filter(([k]) => k === 'selfie'), ...PHOTO_OPS].map(([k, n]) => {
         const rows = live.filter((p) => p.photo_op === k)
-        const booked = data.guests.filter((g) => g.photo_ops.includes(k))
+        const booked = data.guests.filter((g) => (k === 'selfie' ? g.open_to?.includes(k) : g.photo_ops.includes(k)))
         return (
           <section key={k} className="lx-shot">
-            <h2 className="lx-h2">{n} <small>{booked.length} booked{k === 'midnight_table' ? ` of ${MIDNIGHT_SEATS} seats` : ''}</small></h2>
-            <p className="cx-fine">Booked: {booked.map((g) => g.character_name).join(', ') || 'nobody yet'}</p>
+            <h2 className="lx-h2">{n} <small>{booked.length} {k === 'selfie' ? 'up for it' : 'booked'}{k === 'midnight_table' ? ` of ${MIDNIGHT_SEATS} seats` : ''}</small></h2>
+            <p className="cx-fine">{k === 'selfie' ? 'Up for selfies' : 'Booked'}: {booked.map((g) => g.character_name).join(', ') || 'nobody yet'}</p>
             <ul className="lx-settled">
               {rows.map((p) => (
                 <li key={p.id} className={p.status}>
                   <Face g={byId[p.from_guest]} size={26} /><Face g={byId[p.to_guest]} size={26} />
                   {byId[p.from_guest]?.character_name} + {byId[p.to_guest]?.character_name}
-                  <span className={'lx-pill ' + (p.status === 'accepted' ? 'ok' : 'wait')}>{p.status === 'accepted' ? 'Both said yes' : 'Pending'}</span>
+                  <span className={'lx-pill ' + (p.status === 'accepted' ? 'ok' : 'wait')}>{p.status === 'accepted' ? ((p.done_by || []).length >= 2 ? 'Made it' : (p.done_by || []).length ? 'One made it' : 'Both said yes') : 'Pending'}</span>
                   {p.note && <span className="lx-quote">“{p.note}”</span>}
                 </li>
               ))}
