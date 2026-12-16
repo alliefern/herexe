@@ -28,6 +28,9 @@ export const EVENT = {
   theme: 'Golden Age Glamour',
   dressCode: 'Black tie. Theme: Golden Age Glamour, a 1950s awards night. Column gowns, opera gloves, diamonds and razor-sharp tuxes.',
   // Allie picked US midnight (Dec 15). Assumed US Eastern: midnight ET = 5 AM UK on 1 January.
+  // The ball drop: midnight US Eastern on New Year's Eve (5 AM UK on 1 January). Drives the lounge countdown.
+  dropAt: '2027-01-01T05:00:00Z',
+  dropLabel: 'Midnight US Eastern · 5 AM UK on 1 Jan',
   dropWindow: 'on 31 December between 9 PM and 11:59 PM US Eastern time (2 AM to 4:59 AM UK time on 1 January), before the midnight post',
 }
 
@@ -89,10 +92,15 @@ export const PHOTO_OPS = [
   ['midnight_table', 'Kate’s table', 'Five guests picked at random for group photos with Kate, posted after the party. Five seats, because Instagram caps a post at five collaborators.'],
   ['morning_after', 'The morning after', 'Sunglasses, last night’s dress and a croissant. Iconic.'],
 ]
-export const OP_NAME = Object.fromEntries(PHOTO_OPS.map(([k, n]) => [k, n]))
+// What guests can pair up for in Find friends, and opt into on their card (Allie, 16 Dec).
+export const PAIR_KINDS = [
+  ['selfie', 'Selfies', 'Feature me in selfies'],
+  ['photo_booth', 'Photo booth', 'Feature me in photo booth shots'],
+]
+export const OP_NAME = { selfie: 'Selfie', ...Object.fromEntries(PHOTO_OPS.map(([k, n]) => [k, n])) }
 export const MIDNIGHT_SEATS = 5
 
-// House rules for anything posted in the lounge. Same rules as the guest list.
+// House rules for guest cards (character photo, outfit, line). Same rules as the guest list.
 export const LOUNGE_RULES = [
   'Photorealistic AI characters only. No illustrated or 3D looks.',
   'Clearly adult characters, 18+, always.',
@@ -100,5 +108,5 @@ export const LOUNGE_RULES = [
   'Never a real person’s face.',
   'Don’t post Kate. Her official cameo pack is in the guest kit.',
   'No real brands on characters unless you have permission.',
-  'Be nice. Allie reads everything and can hide posts or pause posting.',
+  'Be nice. Allie sees every card and can take a photo down.',
 ]

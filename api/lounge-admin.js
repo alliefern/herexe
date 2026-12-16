@@ -1,11 +1,11 @@
 // Backstage for After Hours: 2027 (herexe.com/collab/backstage and the door list).
 // Needs `Authorization: Bearer <COLLAB_ADMIN_KEY>`, same as /api/collab-review.
 //
-// GET  /api/lounge-admin                 -> guests, proofs (with every guest's answer + history), posts, reports, pairs
-// POST /api/lounge-admin { action, ... } -> photo_ops | mint_link | revoke_link | remove_guest | mute
+// GET  /api/lounge-admin                 -> guests (with their cards), proofs (with every guest's answer + history), pairs
+// POST /api/lounge-admin { action, ... } -> photo_ops | mint_link | revoke_link | remove_guest | mute | clear_card
 //                                           | upload | proof_create | proof_version | proof_people | proof_archive
-//                                           | hide_post | hide_reply | resolve_report | delete_post
 import { json, siteUrl } from './_lib/clients.js'
+import { sendProofEmail } from './_lib/email.js'
 import { db, EVENT, UUID, configured, isAdmin } from './_lib/collab.js'
 import {
   PHOTO_OPS, LOUNGE_BUCKET, clean, exists, hashKey, newKey, okImage, readJson, signedUpload, signedViews,
@@ -16,41 +16,34 @@ export async function GET(request) {
   if (!isAdmin(request)) return json({ error: 'Wrong key.' }, 401)
   const sb = db()
 
-  const [guestsQ, proofsQ, peopleQ, logQ, postsQ, repliesQ, reportsQ, pairsQ] = await Promise.all([
+  const [guestsQ, proofsQ, peopleQ, logQ, pairsQ] = await Promise.all([
     sb.from('collab_applications')
-      .select('id, character_name, character_ig, applicant_name, email, photo_ops, guest_rsvp, guest_rsvp_at, lounge_key_at, lounge_seen_at, lounge_bio, lounge_portrait, lounge_muted, comfort, reel_opt_in')
+      .select('id, character_name, character_ig, applicant_name, email, photo_ops, guest_rsvp, guest_rsvp_at, lounge_key_at, lounge_seen_at, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_muted, comfort, reel_opt_in')
       .eq('event', EVENT).eq('status', 'approved').order('character_name'),
     sb.from('lounge_proofs').select('*').eq('event', EVENT).order('updated_at', { ascending: false }),
     sb.from('lounge_proof_guests').select('*'),
     sb.from('lounge_proof_log').select('*').order('created_at', { ascending: false }).limit(500),
-    sb.from('lounge_posts').select('*').eq('event', EVENT).order('created_at', { ascending: false }).limit(300),
-    sb.from('lounge_replies').select('*').order('created_at', { ascending: true }),
-    sb.from('lounge_reports').select('*').is('resolved_at', null).order('created_at', { ascending: false }),
     sb.from('lounge_pairs').select('*').order('updated_at', { ascending: false }),
   ])
-  const bad = [guestsQ, proofsQ, peopleQ, logQ, postsQ, repliesQ, reportsQ, pairsQ].find((q) => q.error)
+  const bad = [guestsQ, proofsQ, peopleQ, logQ, pairsQ].find((q) => q.error)
   if (bad) return json({ error: 'Couldn’t load backstage. Has 003_lounge.sql been run?' }, 502)
 
   const urls = await signedViews([
     ...guestsQ.data.map((g) => g.lounge_portrait),
+    ...guestsQ.data.map((g) => g.lounge_outfit),
     ...proofsQ.data.map((p) => p.image_path),
-    ...postsQ.data.map((p) => p.photo_path),
   ])
 
   return json({
-    guests: guestsQ.data.map(({ lounge_portrait, ...g }) => ({ ...g, portrait: urls[lounge_portrait] || null, has_link: Boolean(g.lounge_key_at) })),
+    guests: guestsQ.data.map(({ lounge_portrait, lounge_outfit, lounge_open_to, ...g }) => ({
+      ...g, portrait: urls[lounge_portrait] || null, outfit: urls[lounge_outfit] || null, open_to: lounge_open_to || [], has_link: Boolean(g.lounge_key_at),
+    })),
     proofs: proofsQ.data.map(({ image_path, ...p }) => ({
       ...p,
       image: urls[image_path] || null,
       people: peopleQ.data.filter((x) => x.proof_id === p.id),
       log: logQ.data.filter((x) => x.proof_id === p.id),
     })),
-    posts: postsQ.data.map(({ photo_path, ...p }) => ({
-      ...p,
-      photo: urls[photo_path] || null,
-      replies: repliesQ.data.filter((r) => r.post_id === p.id),
-    })),
-    reports: reportsQ.data,
     pairs: pairsQ.data,
   })
 }
@@ -134,7 +127,7 @@ export async function POST(request) {
       const { error: e2 } = await sb.from('lounge_proof_guests').insert(guestIds.map((g) => ({ proof_id: proof.id, guest_id: g })))
       if (e2) return fail()
       await sb.from('lounge_proof_log').insert({ proof_id: proof.id, action: 'created', version: 1 })
-      return json({ ok: true, id: proof.id })
+      return json({ ok: true, id: proof.id, emailed: await notify(proof.id, guestIds) })
     }
 
     // A new version after edit requests. Everyone in it has to approve again.
@@ -150,15 +143,19 @@ export async function POST(request) {
       await sb.from('lounge_proof_guests').update({ status: 'awaiting', decided_at: null }).eq('proof_id', id).neq('status', 'pulled')
       await sb.from('lounge_proof_log').insert({ proof_id: id, action: 'new_version', note: clean(b.note, 1000), version: old.version + 1 })
       await sb.storage.from(LOUNGE_BUCKET).remove([old.image_path])
-      return json({ ok: true })
+      const { data: again } = await sb.from('lounge_proof_guests').select('guest_id').eq('proof_id', id).eq('status', 'awaiting')
+      return json({ ok: true, emailed: await notify(id, (again || []).map((x) => x.guest_id), true) })
     }
 
     // Change who's tagged in a photo. New people start at "awaiting"; existing answers stay.
     case 'proof_people': {
       if (!UUID.test(id) || !(await approvedGuests(guestIds))) return bad()
+      const { data: before } = await sb.from('lounge_proof_guests').select('guest_id').eq('proof_id', id)
+      const had = new Set((before || []).map((x) => x.guest_id))
       const { error: e1 } = await sb.from('lounge_proof_guests').delete().eq('proof_id', id).not('guest_id', 'in', `(${guestIds.join(',')})`)
       const { error: e2 } = await sb.from('lounge_proof_guests').upsert(guestIds.map((g) => ({ proof_id: id, guest_id: g })), { onConflict: 'proof_id,guest_id', ignoreDuplicates: true })
-      return e1 || e2 ? fail() : json({ ok: true })
+      if (e1 || e2) return fail()
+      return json({ ok: true, emailed: await notify(id, guestIds.filter((g) => !had.has(g))) })
     }
 
     case 'proof_archive': {
@@ -167,35 +164,16 @@ export async function POST(request) {
       return error ? fail() : json({ ok: true })
     }
 
-    case 'hide_post': {
-      if (!UUID.test(id)) return bad()
-      const { error } = await sb.from('lounge_posts')
-        .update(b.hidden ? { hidden_at: now, hidden_reason: clean(b.reason, 300) } : { hidden_at: null, hidden_reason: '' }).eq('id', id)
-      if (!error && b.hidden) await sb.from('lounge_reports').update({ resolved_at: now }).eq('post_id', id).is('resolved_at', null)
-      return error ? fail() : json({ ok: true })
-    }
-
-    case 'hide_reply': {
-      if (!UUID.test(id)) return bad()
-      const { error } = await sb.from('lounge_replies').update({ hidden_at: b.hidden ? now : null }).eq('id', id)
-      if (!error && b.hidden) await sb.from('lounge_reports').update({ resolved_at: now }).eq('reply_id', id).is('resolved_at', null)
-      return error ? fail() : json({ ok: true })
-    }
-
-    // Permanently remove a post and its photo (for anything that breaks the house rules).
-    case 'delete_post': {
-      if (!UUID.test(id)) return bad()
-      const { data: post } = await sb.from('lounge_posts').select('photo_path').eq('id', id).maybeSingle()
-      const { error } = await sb.from('lounge_posts').delete().eq('id', id)
+    // Take something off a guest's card: their character photo, outfit photo, or line.
+    case 'clear_card': {
+      const col = { portrait: 'lounge_portrait', outfit: 'lounge_outfit', bio: 'lounge_bio' }[b.field]
+      if (!UUID.test(id) || !col) return bad()
+      const { data: g } = await sb.from('collab_applications').select(col).eq('id', id).maybeSingle()
+      if (!g) return json({ error: 'That guest has gone.' }, 404)
+      const { error } = await sb.from('collab_applications').update({ [col]: b.field === 'bio' ? '' : null }).eq('id', id)
       if (error) return fail()
-      if (post?.photo_path) await sb.storage.from(LOUNGE_BUCKET).remove([post.photo_path])
+      if (b.field !== 'bio' && g[col]) await sb.storage.from(LOUNGE_BUCKET).remove([g[col]])
       return json({ ok: true })
-    }
-
-    case 'resolve_report': {
-      if (!UUID.test(id)) return bad()
-      const { error } = await sb.from('lounge_reports').update({ resolved_at: now }).eq('id', id)
-      return error ? fail() : json({ ok: true })
     }
 
     default:
