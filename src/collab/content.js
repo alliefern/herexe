@@ -36,7 +36,7 @@ export const EVENT = {
 
 // What's in the guest kit, in one line each (shown on the guest's invitation).
 export const KIT_CONTENTS = [
-  ['Venue kit', 'Night shots of the arrival, red carpet and step and repeat, to download full size. Photo booth backdrop coming soon.', 'venueKitUrl'],
+  ['Venue kit', 'Night shots of the arrival, red carpet and step and repeat, plus the photo booth backdrop, to download full size.', 'venueKitUrl'],
   ['Kate cameo pack', 'Official photos and clips of Kate to drop into your shots. Please don’t generate Kate yourself.', 'cameoPackUrl'],
   ['The rules', 'Dress code, when to post, who to tag and how to label it as AI.', null],
 ]
@@ -47,7 +47,7 @@ export const VENUE = [
   ['Arrival', 'The hotel entrance, carpet and doors. For getting out of the car.', 'after-hours-arrival'],
   ['Red carpet', 'Down the carpet towards the wall. For the walk.', 'after-hours-red-carpet'],
   ['Step and repeat', 'Straight on to the logo wall. For the pose.', 'after-hours-step-and-repeat'],
-  ['Photo booth', 'The curtain backdrop, with logos.', null],
+  ['Photo booth', 'Velvet curtains and the logo wall. For the booth shots.', 'after-hours-photo-booth'],
 ]
 
 // Links for accepted guests. Leave null until the files exist; the kit page says "coming soon".
