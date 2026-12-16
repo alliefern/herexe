@@ -477,3 +477,21 @@ button.lx-box:hover { border-color: var(--gold); }
 .pl-out-h { margin-bottom: 12px; }
 .pl-out-h .lx-gold { margin: 0; }
 @media (min-width: 561px) { .pl-cats { flex-wrap: wrap; overflow: visible; } }
+
+/* ── Reels series (16 Dec) ── */
+.pl-eps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pl-epi { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 12px; text-align: left; border: 1px solid rgba(244, 239, 230, 0.1); background: rgba(12, 11, 10, 0.35); transition: border-color 0.2s, background 0.2s; }
+.pl-epi:hover { border-color: var(--gold); background: rgba(59, 10, 18, 0.35); }
+.pl-epi.twist { border-color: var(--gold-soft); }
+.pl-epn { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold); font-size: 13px; font-weight: 600; }
+.pl-ept { display: block; font-family: var(--serif); font-style: italic; font-size: 20px; line-height: 1.1; }
+.pl-eph { display: block; font-size: 13px; color: rgba(244, 239, 230, 0.6); margin-top: 2px; }
+.pl-epd { flex: none; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); text-align: right; max-width: 140px; }
+.pl-ep { margin: 0 0 14px; padding: 14px 16px; border-left: 2px solid var(--gold); background: rgba(201, 169, 106, 0.06); }
+.pl-ep-date { margin: 0 0 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+.pl-hook { margin: 0 0 8px; font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1.2; }
+.pl-beats { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: rgba(244, 239, 230, 0.78); }
+@media (max-width: 560px) {
+  .pl-epi { flex-wrap: wrap; }
+  .pl-epd { flex-basis: 100%; text-align: left; max-width: none; padding-left: 44px; }
+}
