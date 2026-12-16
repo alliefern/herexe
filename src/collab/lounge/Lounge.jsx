@@ -65,7 +65,7 @@ export default function Lounge() {
       {client.demo && <p className="lx-demo">Preview with sample guests. Nothing here is real or saved.</p>}
       <header className="lx-top">
         <a className="lx-brand" href="#invite" onClick={(e) => { e.preventDefault(); go('invite') }}>
-          <span className="lx-seal" aria-hidden="true">{EVENT.monogram}</span>
+          <span className="lx-seal" aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
           <span><b>{EVENT.name}</b><small>The guest lounge</small></span>
         </a>
         <span className="lx-me">
@@ -102,7 +102,7 @@ export default function Lounge() {
 function Door({ state }) {
   return (
     <main className="lx-shell narrow lx-door">
-      <span className="lx-seal big" aria-hidden="true">{EVENT.monogram}</span>
+      <span className="lx-seal big" aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
       <p className="cx-eyebrow">{EVENT.name}</p>
       <h1 className="lx-h1">Members of the party only.</h1>
       {state === 'preview' ? (

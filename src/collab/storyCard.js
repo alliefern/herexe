@@ -3,8 +3,9 @@
 import { EVENT } from './content'
 
 export async function downloadStoryCard(characterName = '') {
+  const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
+  const [wordmark, monogram] = await Promise.all([load(EVENT.brand.wordmarkPng), load(EVENT.brand.sealPng)])
   await Promise.all([
-    document.fonts.load('200px "Thornfield Serif"'),
     document.fonts.load('italic 200px "Instrument Serif"'),
     document.fonts.load('600 40px "DM Sans Variable"'),
   ]).catch(() => {})
@@ -15,7 +16,7 @@ export async function downloadStoryCard(characterName = '') {
   c.height = H
   const g = c.getContext('2d')
 
-  g.fillStyle = '#0b0a0a'
+  g.fillStyle = '#0c0b0a'
   g.fillRect(0, 0, W, H)
   // a soft spotlight, nothing louder
   const glow = g.createRadialGradient(W / 2, 820, 40, W / 2, 820, 900)
@@ -38,31 +39,30 @@ export async function downloadStoryCard(characterName = '') {
     if ('letterSpacing' in g) g.letterSpacing = '0px'
   }
 
-  // AH wax seal
-  const seal = g.createRadialGradient(W / 2 - 20, 400, 10, W / 2, 420, 90)
-  seal.addColorStop(0, '#c43a46'); seal.addColorStop(0.55, '#9e1b25'); seal.addColorStop(1, '#5e0f16')
-  g.fillStyle = seal
-  g.beginPath(); g.arc(W / 2, 420, 82, 0, Math.PI * 2); g.fill()
-  g.fillStyle = '#f1d9d9'
-  g.font = 'italic 76px "Instrument Serif", serif'
-  g.fillText(EVENT.monogram, W / 2, 446)
+  // AH seal: the brand monogram on oxblood
+  g.fillStyle = '#3b0a12'
+  g.beginPath(); g.arc(W / 2, 420, 86, 0, Math.PI * 2); g.fill()
+  g.strokeStyle = 'rgba(246,241,232,0.22)'; g.lineWidth = 2
+  g.beginPath(); g.arc(W / 2, 420, 78, 0, Math.PI * 2); g.stroke()
+  if (monogram) {
+    const mw = 128, mh = (monogram.height / monogram.width) * mw
+    g.drawImage(monogram, W / 2 - mw / 2 - 4, 420 - mh / 2, mw, mh)
+  } else {
+    g.fillStyle = '#f6f1e8'; g.font = 'italic 76px "Instrument Serif", serif'; g.fillText(EVENT.monogram, W / 2, 446)
+  }
 
   spaced("I've RSVP'd to", 600, 34, 'rgba(232,224,208,0.8)')
 
-  // the event name, split over two lines if it's long
-  g.fillStyle = '#f4efe6'
-  const words = EVENT.name.toUpperCase().split(' ')
-  const half = Math.ceil(words.length / 2)
-  const lines = words.length > 1 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [EVENT.name]
-  let size = 200
-  g.font = `${size}px "Thornfield Serif", "Instrument Serif", serif`
-  while (Math.max(...lines.map((l) => g.measureText(l).width)) > W - 220 && size > 80) {
-    size -= 8
-    g.font = `${size}px "Thornfield Serif", "Instrument Serif", serif`
+  // the After Hours wordmark (it carries "A her.exe event" itself)
+  if (wordmark) {
+    const ww = 820, wh = (wordmark.height / wordmark.width) * ww
+    g.drawImage(wordmark, W / 2 - ww / 2, 680, ww, wh)
+  } else {
+    g.fillStyle = '#f6f1e8'; g.font = '150px "Instrument Serif", serif'; g.fillText(EVENT.name, W / 2, 900)
   }
-  lines.forEach((l, i) => g.fillText(l, W / 2, 820 + i * size * 0.95))
-
-  spaced(EVENT.presenter, 1150, 30, 'rgba(232,224,208,0.85)', 600)
+  g.fillStyle = '#f6f1e8'
+  g.font = 'italic 64px "Instrument Serif", serif'
+  g.fillText('2027', W / 2, 1175)
 
   if (characterName) {
     g.fillStyle = '#f4efe6'
@@ -73,7 +73,7 @@ export async function downloadStoryCard(characterName = '') {
   g.strokeStyle = 'rgba(232,224,208,0.6)'
   g.lineWidth = 1.5
   g.beginPath(); g.moveTo(W / 2 - 120, 1380); g.lineTo(W / 2 + 120, 1380); g.stroke()
-  spaced('31 December 2026 · Black tie', 1450, 28, 'rgba(232,224,208,0.85)')
+  spaced(`31 December 2026 · Black tie · ${EVENT.theme}`, 1450, 22, 'rgba(232,224,208,0.85)', 500, 0.14)
 
   spaced(EVENT.hashtag, 1620, 30, 'rgba(232,224,208,0.85)', 600, 0.04, false)
   spaced('herexe.com/collab', 1700, 24, 'rgba(232,224,208,0.6)')

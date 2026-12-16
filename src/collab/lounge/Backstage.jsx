@@ -81,7 +81,7 @@ export default function Backstage() {
       {client.demo && <p className="lx-demo">Preview with sample guests. Nothing here is real or saved.</p>}
       <header className="lx-top">
         <span className="lx-brand">
-          <span className="lx-seal" aria-hidden="true">{EVENT.monogram}</span>
+          <span className="lx-seal" aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
           <span><b>{EVENT.name}</b><small>Backstage</small></span>
         </span>
         <span className="lx-top-links">

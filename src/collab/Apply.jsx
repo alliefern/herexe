@@ -471,7 +471,9 @@ function Welcome({ onStart }) {
           <div className="tf-wall">
             {Array.from({ length: 14 }, (_, r) => (
               <div key={r} className="tf-wall-row">
-                {Array.from({ length: 12 }, (_, i) => <span key={i}>{(i + r) % 2 ? 'her.exe' : EVENT.monogram}</span>)}
+                {Array.from({ length: 12 }, (_, i) => (i + r) % 2
+                  ? <span key={i}>her.exe</span>
+                  : <img key={i} src={EVENT.brand.wordmark} alt="" />)}
               </div>
             ))}
           </div>
@@ -480,8 +482,9 @@ function Welcome({ onStart }) {
       <motion.section className="tf-welcome-in" initial="enter" animate="center" transition={{ staggerChildren: 0.08, delayChildren: 0.1 }}>
         <motion.div variants={partFx}><Seal /></motion.div>
         <motion.p variants={partFx} className="cx-eyebrow">New Year's Eve · You're invited</motion.p>
-        <motion.h1 variants={partFx} className="tf-title">{EVENT.name}</motion.h1>
-        <motion.p variants={partFx} className="cx-presenter">{EVENT.presenter}</motion.p>
+        <motion.h1 variants={partFx} className="tf-logo">
+          <img src={EVENT.brand.wordmark} alt={`${EVENT.name}, ${EVENT.presenter}`} width="1400" height="654" />
+        </motion.h1>
         <motion.p variants={partFx} className="tf-lede">
           {EVENT.host} is hosting New Year's Eve, and every AI character is invited. Black tie with a Golden Age
           Glamour theme. RSVP and you're on the list, no waiting and no velvet rope.
@@ -588,8 +591,8 @@ function Closed() {
 
 /* ── pieces ──────────────────────────────────────────── */
 
-export function Seal() {
-  return <span className="cx-seal" aria-hidden="true">{EVENT.monogram}</span>
+export function Seal({ className = 'cx-seal' }) {
+  return <span className={className} aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
 }
 
 let uid = 0
