@@ -8,7 +8,7 @@ import { Footer } from './Apply'
 export default function Kit() {
   const link = (url, label) =>
     url ? <a className="cx-btn" href={url} target="_blank" rel="noreferrer">{label}</a>
-        : <span className="cx-btn ghost" aria-disabled="true">{label}: landing 23 December</span>
+        : <span className="cx-btn ghost" aria-disabled="true">{label}: coming soon</span>
 
   return (
     <GlassPage photo="kit" img={HERO.kit} eyebrow="Guest kit · You're in" lines={['Everything for', 'your night']}>

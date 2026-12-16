@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
 import { HERO, EVENT, OUTFIT_VIBES, KNOWS_KATE, COMFORT, TIMELINE, EXTRAS } from './content'
-import { downloadStoryCard } from './storyCard'
+import StoryInvite from './StoryInvite'
 
 const IMG_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_MB = 10
@@ -500,7 +500,8 @@ function Welcome({ onStart }) {
 }
 
 function Done({ form, result, preview }) {
-  const [busy, setBusy] = useState(false)
+  // The Story pop-up is the first thing they see once they're on the list.
+  const [story, setStory] = useState(true)
   return (
     <motion.main className="tf tf-done" {...screenFx}>
       <div className="tf-hero-bg" aria-hidden="true"><img src={HERO.done} alt="" /></div>
@@ -522,13 +523,8 @@ function Done({ form, result, preview }) {
             </div>
           )}
           <div className="cx-share">
-            <p>Post your invitation to your Story with {EVENT.hashtag}, and tag your hostess @{EVENT.hostIg}.</p>
-            <button className="cx-btn" disabled={busy} onClick={async () => {
-              setBusy(true)
-              try { await downloadStoryCard(form.characterName) } finally { setBusy(false) }
-            }}>
-              {busy ? 'Printing it...' : 'Get my Story invitation'}
-            </button>
+            <p>Post your invite to your Story and tag @{EVENT.hostIg} so we can celebrate.</p>
+            <button className="cx-btn ghost" onClick={() => setStory(true)}>Get my Story invite</button>
           </div>
         </motion.div>
         <p className="tf-small tf-mobile-only">On 31 December, post your photos leading up to midnight US Eastern, then after. Kate pulls five names for her table on 22 December.</p>
@@ -545,6 +541,7 @@ function Done({ form, result, preview }) {
         </motion.div>
       </motion.section>
       <footer className="tf-bottom"><p className="tf-foot">{AI_NOTE}</p></footer>
+      {story && <StoryInvite onClose={() => setStory(false)} />}
     </motion.main>
   )
 }
