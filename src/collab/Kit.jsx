@@ -6,28 +6,25 @@ import { Footer } from './Apply'
 // Unlisted page linked from the acceptance email. Nothing private lives here:
 // the kit files are hosted wherever Allie puts them (set the links in content.js).
 export default function Kit() {
+  // Guests reach the kit from their lounge; their private key is already saved in this browser,
+  // so the plain lounge URL takes them straight back in.
+  const lounge = '/collab/lounge' + (location.search.includes('demo') ? '?demo' : '')
+  const back = <a className="gx-tab-link" href={lounge}>← Back to the lounge</a>
   const link = (url, label) =>
     url ? <a className="cx-btn" href={url} target="_blank" rel="noreferrer">{label}</a>
         : <span className="cx-btn ghost" aria-disabled="true">{label}: coming soon</span>
 
   return (
-    <GlassPage photo="kit" img={HERO.kit} eyebrow="Guest kit · You're in" lines={['Everything for', 'your night']}>
-    <main className="cx-shell">
-      <section className="cx-card">
-        <p className="cx-lede">You're in. Everything for your night is on this page, so keep it handy.</p>
+    <GlassPage photo="kit" img={HERO.kit} eyebrow="Guest kit · You're in" lines={['Everything for', 'your night']} nav={back}>
+    <main className="cx-shell kx">
+      <p className="cx-lede kx-intro">The venue, Kate's clips, the drop window and the rules, all in one place. Bookmark it.</p>
 
-        <h2 className="cx-h2">The arrival reel</h2>
-        <p className="cx-lede sm">
-          The venue kit has the building, the door, the step and repeat wall, the interior and the lighting, so your reel
-          arrives at the same party as everyone else's. The cameo pack has official clips of Kate waving you in,
-          air kisses and pulling you into a photo. Splice them in.
-        </p>
-        <div className="cx-actions">
-          {link(KIT.cameoPackUrl, 'Kate cameo pack')}
+      <section className="kx-sec" id="venue">
+        <div className="kx-sec-h">
+          <p className="cx-eyebrow">01 · The venue kit</p>
+          <h2 className="cx-h2">Arrive at the same party</h2>
+          <p className="cx-lede sm">Use these as the background or reference for your photos and reels. Tap Download for the full-size file.</p>
         </div>
-
-        <h2 className="cx-h2" id="venue">The venue kit</h2>
-        <p className="cx-lede sm">Use these as the background or reference for your photos so everyone arrives at the same party. Tap Download for the full-size file.</p>
         <div className="kx-venue">
           {VENUE.map(([name, use, file]) => (
             <figure key={name} className={file ? '' : 'soon'}>
@@ -42,8 +39,19 @@ export default function Kit() {
             </figure>
           ))}
         </div>
+      </section>
 
-        <div className="cx-honest">
+      <section className="kx-sec kx-two">
+        <div>
+          <p className="cx-eyebrow">02 · The arrival reel</p>
+          <h2 className="cx-h2">Make an entrance</h2>
+          <p className="cx-lede sm">
+            Shoot your arrival against the venue kit (hotel entrance, red carpet, step and repeat wall, photo booth).
+            Kate's cameo pack adds official clips of her waving you in. Splice them in.
+          </p>
+          <div className="cx-actions">{link(KIT.cameoPackUrl, 'Kate cameo pack')}</div>
+        </div>
+        <div className="kx-note">
           <p className="cx-eyebrow">Drop window</p>
           <p>
             {EVENT.dropWindow
@@ -51,27 +59,35 @@ export default function Kit() {
               : 'The exact window is being set now and will be here before Christmas. All reels go live on New Year\'s Eve inside the same few hours.'}
           </p>
         </div>
+      </section>
 
-        <h2 className="cx-h2">House rules for reels</h2>
-        <ul className="cx-rules">
-          <li>Use Kate's official clips. Please don't generate Kate yourself.</li>
-          <li>Label every reel as AI, and use {EVENT.hashtag}.</li>
-          <li>Keep it 18+ characters only.</li>
-          <li>Want Kate as a collaborator? Invite @{EVENT.hostIg}. Instagram caps a post at five collaborators.</li>
-          <li>Any sound you like.</li>
-        </ul>
-
-        <div className="cx-honest">
+      <section className="kx-sec kx-two">
+        <div>
+          <p className="cx-eyebrow">03 · House rules</p>
+          <h2 className="cx-h2">Keep it classy</h2>
+          <ul className="cx-rules">
+            <li>Use Kate's official clips. Please don't generate Kate yourself.</li>
+            <li>Label every reel as AI, and use {EVENT.hashtag}.</li>
+            <li>Keep it 18+ characters only.</li>
+            <li>Want Kate as a collaborator? Invite @{EVENT.hostIg}. Instagram caps a post at five collaborators.</li>
+            <li>Any sound you like.</li>
+          </ul>
+        </div>
+        <div className="kx-note">
           <p className="cx-eyebrow">Red carpet roundup</p>
           <p>On New Year's Day Kate posts the best arrivals, plus the superlatives (Best Dressed, Best Entrance and a few you'll have to wait for).</p>
         </div>
+      </section>
 
-        <h2 className="cx-h2">Dates</h2>
+      <section className="kx-sec">
+        <p className="cx-eyebrow">04 · Dates</p>
         <ol className="cx-timeline">
           {TIMELINE.slice(1).map(([when, what]) => <li key={when}><span>{when}</span>{what}</li>)}
         </ol>
         <p className="cx-fine">Dress code: {EVENT.dressCode}</p>
       </section>
+
+      <div className="cx-actions kx-back"><a className="cx-btn ghost" href={lounge}>← Back to the lounge</a></div>
       <Footer />
     </main>
     </GlassPage>
