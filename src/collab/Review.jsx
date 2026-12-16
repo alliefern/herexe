@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { EVENT } from './content'
+import { EVENT, PHOTO_OPS } from './content'
 
 const KEY = 'collab-admin-key'
 const TABS = ['pending', 'approved', 'waitlist', 'rejected']
@@ -35,6 +35,20 @@ export default function Review() {
     })
     if (!res.ok) return setError('That didn\'t save. Refresh and try again.')
     setApps((list) => list.map((a) => (a.id === app.id ? { ...a, status, review_note: note } : a)))
+  }
+
+  // Lounge bits for approved guests: photo ops and their private lounge link (api/lounge-admin.js).
+  async function lounge(action, body) {
+    const res = await fetch('/api/lounge-admin', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+      body: JSON.stringify({ action, ...body }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) { setError(data.error || 'That didn\'t save. Refresh and try again.'); return null }
+    if (action === 'photo_ops') setApps((list) => list.map((a) => (a.id === body.id ? { ...a, photo_ops: body.ops } : a)))
+    if (action === 'mint_link') setApps((list) => list.map((a) => (a.id === body.id ? { ...a, lounge_key_at: data.issued_at } : a)))
+    return data
   }
 
   if (preview) {
@@ -77,6 +91,7 @@ export default function Review() {
         <p className={'cx-cap' + (count('approved') > EVENT.guestCap ? ' over' : '')}>
           {count('approved')}/{EVENT.guestCap} approved
         </p>
+        <a className="cx-btn sm ghost" href="/collab/backstage">Backstage</a>
       </header>
       <nav className="cx-tabs">
         {TABS.map((t) => (
@@ -86,14 +101,21 @@ export default function Review() {
       <p className="cx-error" role="alert">{error}</p>
       {!shown.length && <p className="cx-lede sm">Nothing here.</p>}
       <div className="cx-apps">
-        {shown.map((a) => <AppCard key={a.id} app={a} onDecide={decide} />)}
+        {shown.map((a) => <AppCard key={a.id} app={a} onDecide={decide} onLounge={lounge} />)}
       </div>
     </main>
   )
 }
 
-function AppCard({ app: a, onDecide }) {
+function AppCard({ app: a, onDecide, onLounge }) {
   const [note, setNote] = useState(a.review_note || '')
+  const [loungeUrl, setLoungeUrl] = useState('')
+  const ops = a.photo_ops || []
+  const mint = async () => {
+    if (a.lounge_key_at && !confirm(`Make a new lounge link for ${a.character_name}? The old one stops working.`)) return
+    const r = await onLounge('mint_link', { id: a.id })
+    if (r?.url) setLoungeUrl(r.url)
+  }
   const [copied, setCopied] = useState('')
   const copy = async (label, text) => {
     await navigator.clipboard.writeText(text)
@@ -134,14 +156,31 @@ function AppCard({ app: a, onDecide }) {
               .filter(Boolean).join(', ') || 'None'}
           </dd>
         </dl>
+        {a.status === 'approved' && (
+          <div className="cx-field">
+            <span className="cx-label">Photo ops</span>
+            <div className="cx-chips">
+              {PHOTO_OPS.map(([k, n]) => (
+                <button key={k} type="button" className={'cx-chip' + (ops.includes(k) ? ' on' : '')} aria-pressed={ops.includes(k)}
+                  onClick={() => onLounge('photo_ops', { id: a.id, ops: ops.includes(k) ? ops.filter((o) => o !== k) : [...ops, k] })}>{n}</button>
+              ))}
+            </div>
+            <p className="cx-fine">
+              Lounge link: {loungeUrl ? 'ready, and it’s in the email below. Copy it now, it’s only shown once.' : a.lounge_key_at ? 'sent ' + new Date(a.lounge_key_at).toLocaleDateString('en-GB') : 'not made yet'}
+            </p>
+          </div>
+        )}
         <textarea className="cx-input" rows={2} placeholder="Private note (only you see this)" value={note} onChange={(e) => setNote(e.target.value)} />
         <div className="cx-actions">
           <button className="cx-btn sm" onClick={() => onDecide(a, 'approved', note)} disabled={a.status === 'approved'}>Approve</button>
           <button className="cx-btn sm ghost" onClick={() => onDecide(a, 'waitlist', note)} disabled={a.status === 'waitlist'}>Waitlist</button>
           <button className="cx-btn sm ghost" onClick={() => onDecide(a, 'rejected', note)} disabled={a.status === 'rejected'}>Reject</button>
           <button className="cx-btn sm ghost" onClick={() => copy('brief', brief(a))}>{copied === 'brief' ? 'Copied' : 'Copy character brief'}</button>
+          {a.status === 'approved' && (
+            <button className="cx-btn sm ghost" onClick={mint}>{a.lounge_key_at || loungeUrl ? 'New lounge link' : 'Make lounge link'}</button>
+          )}
           {a.status !== 'pending' && (
-            <button className="cx-btn sm ghost" onClick={() => copy('email', email(a))}>{copied === 'email' ? 'Copied' : 'Copy email'}</button>
+            <button className="cx-btn sm ghost" onClick={() => copy('email', email(a, loungeUrl))}>{copied === 'email' ? 'Copied' : 'Copy email'}</button>
           )}
         </div>
       </div>
@@ -165,7 +204,7 @@ Knows Kate: ${a.knows_kate}. ${a.story}
 Midnight: ${a.midnight_plan}
 Photo comfort: ${a.comfort.join(', ')}`
 
-const email = (a) => {
+const email = (a, loungeUrl) => {
   if (a.status === 'approved') {
     return `Subject: You're on the list for ${EVENT.name}
 
@@ -173,12 +212,15 @@ Hi ${a.applicant_name},
 
 ${a.character_name} is in. Welcome to ${EVENT.name}, ${EVENT.presenter.toLowerCase()}.
 
-Everything you need is here: ${location.origin}/collab/kit
+Your private guest lounge: ${loungeUrl || '[click "Make lounge link" on the door list, then copy this email again]'}
+That's where you'll see your photo ops, meet the other guests, pair up for shots and approve every photo before it posts. The link is just for you, so please don't share it.
+
+The guest kit is here: ${location.origin}/collab/kit
 ${a.reel_opt_in ? 'That page has the venue kit, Kate\'s cameo pack and the drop window for your arrival reel.\n' : ''}Your hostess is Kate Francis, and the hashtag for the night is ${EVENT.hashtag}.
 
 What happens next:
 - 23 to 28 December: we make the photos from your refs and house rules.
-- 29 to 30 December: you approve your slides. Nothing posts without your yes.
+- 29 to 30 December: you approve your slides in the lounge. Nothing posts without your yes, and you can pull any photo, any time.
 - 31 December: midnight, we go live.
 - 1 January: red carpet roundup and superlatives.
 

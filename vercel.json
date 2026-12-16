@@ -96,7 +96,7 @@
       ]
     },
     {
-      "source": "/collab/(review|kit)(.*)",
+      "source": "/collab/(review|kit|lounge|backstage)(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
