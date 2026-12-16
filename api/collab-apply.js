@@ -6,7 +6,7 @@
 import { json, siteUrl } from './_lib/clients.js'
 import { db as admin, BUCKET, EVENT, UUID, configured, isClosed } from './_lib/collab.js'
 import { hashKey, newKey } from './_lib/lounge.js'
-import { sendGoingEmail } from './_lib/email.js'
+import { sendGoingEmail, sendNewAttendeeEmail } from './_lib/email.js'
 
 // Everyone can shoot these. Kate's table (midnight_table) is only for the five Allie picks.
 const OPEN_OPS = ['arrivals', 'step_repeat', 'photo_booth', 'morning_after']
@@ -97,9 +97,13 @@ export async function POST(request) {
   }
 
   const loungeUrl = `${siteUrl()}/collab/lounge#key=${key}`
-  const emailed = await sendGoingEmail({
-    to: row.email, name: row.applicant_name, character: row.character_name, characterIg: row.character_ig,
-    loungeUrl, kitUrl: `${siteUrl()}/collab/kit`,
-  })
+  // The guest's email and Allie's heads-up go out together. Neither can fail the RSVP: send() never throws.
+  const [emailed] = await Promise.all([
+    sendGoingEmail({
+      to: row.email, name: row.applicant_name, character: row.character_name, characterIg: row.character_ig,
+      loungeUrl, kitUrl: `${siteUrl()}/collab/kit`,
+    }),
+    sendNewAttendeeEmail(row).catch(() => false),
+  ])
   return json({ ok: true, loungeUrl, emailed })
 }
