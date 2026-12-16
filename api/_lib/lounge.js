@@ -10,6 +10,12 @@ export const PAIR_KINDS = ['selfie', 'photo_booth']
 // Photo ops a guest adds their own shot for (Kate's table photos come from Kate).
 export const SHOT_OPS = ['arrivals', 'step_repeat', 'photo_booth', 'morning_after']
 export const SIGNED_FOR = 3600
+// Reference photos for the prompt generator: up to 3 face refs and 2 optional body refs per guest.
+export const REF_LIMITS = { face: 3, body: 2 }
+export const refsOf = (g) => ({ face: g?.lounge_refs?.face || [], body: g?.lounge_refs?.body || [] })
+// Kate's likeness belongs to her.exe. Guests never generate her, so she is never a prompt subject,
+// even if a test RSVP under her name is sitting in the table.
+export const isHost = (g) => /kate\s*francis|katefrancis/i.test(`${g?.character_name || ''} ${g?.character_ig || ''}`)
 
 export const hashKey = (key) => createHash('sha256').update(String(key)).digest('hex')
 // 32 random bytes, URL-safe. This is the whole credential, so it only ever travels in the guest's link.
@@ -24,7 +30,7 @@ export async function guestFor(request) {
   if (key.length < 20 || key.length > 100) return null
   const { data } = await db()
     .from('collab_applications')
-    .select('id, status, character_name, character_ig, applicant_name, photo_ops, guest_rsvp, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, lounge_muted, lounge_seen_at, reel_opt_in, comfort')
+    .select('id, status, character_name, character_ig, applicant_name, photo_ops, guest_rsvp, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, lounge_refs, lounge_look, lounge_outfit_desc, lounge_muted, lounge_seen_at, reel_opt_in, comfort')
     .eq('event', EVENT)
     .eq('lounge_key_hash', hashKey(key))
     .maybeSingle()
