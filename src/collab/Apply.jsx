@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
-import { EVENT, OUTFIT_VIBES, KNOWS_KATE, COMFORT, TIMELINE, EXTRAS } from './content'
+import { HERO, EVENT, OUTFIT_VIBES, KNOWS_KATE, COMFORT, TIMELINE, EXTRAS } from './content'
 import { downloadStoryCard } from './storyCard'
 
 const IMG_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -214,12 +214,13 @@ function Flow() {
       {screen === 'done' && <Done key="done" form={form} result={result} preview={state === 'preview'} />}
       {screen === 'welcome' && <Welcome key="welcome" onStart={() => go(1)} />}
       {screen === 'form' && (
-        <motion.main key="form" className="tf" onKeyDown={onKeyDown} {...screenFx}>
+        <motion.main key="form" className="tf tf-q-screen" onKeyDown={onKeyDown} {...screenFx}>
+          <div className="tf-hero-bg" aria-hidden="true"><img src={HERO.form} alt="" /></div>
           <div className="tf-bar" aria-hidden="true">
             <motion.span initial={false} animate={{ scaleX: step / (total - 1) }} transition={{ type: 'spring', stiffness: 120, damping: 24 }} />
           </div>
           <header className="tf-top">
-            <span className="tf-name">{EVENT.name}</span>
+            <Wordmark small />
             <span className="tf-count">{step} / {total - 1}</span>
           </header>
 
@@ -466,24 +467,13 @@ function Welcome({ onStart }) {
   }, [])
   return (
     <motion.main className={'tf tf-welcome' + (hero ? ' has-photo' : '')} {...screenFx}>
-      <div className="tf-hero-bg" aria-hidden="true" style={hero ? { backgroundImage: `url(${hero})` } : undefined}>
-        {!hero && (
-          <div className="tf-wall">
-            {Array.from({ length: 14 }, (_, r) => (
-              <div key={r} className="tf-wall-row">
-                {Array.from({ length: 12 }, (_, i) => (i + r) % 2
-                  ? <span key={i}>her.exe</span>
-                  : <img key={i} src={EVENT.brand.wordmark} alt="" />)}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <div className="tf-hero-bg" aria-hidden="true"><img src={hero || HERO.rsvp} alt="" fetchpriority="high" /></div>
       <motion.section className="tf-welcome-in" initial="enter" animate="center" transition={{ staggerChildren: 0.08, delayChildren: 0.1 }}>
-        <motion.div variants={partFx}><Seal /></motion.div>
-        <motion.p variants={partFx} className="cx-eyebrow">New Year's Eve · You're invited</motion.p>
-        <motion.h1 variants={partFx} className="tf-logo">
-          <img src={EVENT.brand.wordmark} alt={`${EVENT.name}, ${EVENT.presenter}`} width="1400" height="654" />
+        <motion.div variants={partFx}><Wordmark /></motion.div>
+        <motion.p variants={partFx} className="gx-eyebrow"><i aria-hidden="true" /> New Year's Eve · You're invited</motion.p>
+        <motion.h1 variants={partFx} className="tf-title gx-title">
+          <span>The AI Influencer</span>
+          <span>Event of the Season</span>
         </motion.h1>
         <motion.p variants={partFx} className="tf-lede">
           {EVENT.host} is hosting New Year's Eve, and every AI character is invited. Black tie with a Golden Age
@@ -513,11 +503,12 @@ function Done({ form, result, preview }) {
   const [busy, setBusy] = useState(false)
   return (
     <motion.main className="tf tf-done" {...screenFx}>
+      <div className="tf-hero-bg" aria-hidden="true"><img src={HERO.done} alt="" /></div>
       <motion.section className="tf-done-in" initial="enter" animate="center" transition={{ staggerChildren: 0.12, delayChildren: 0.15 }}>
         <motion.div variants={partFx}>
           {preview && <p className="cx-preview">Preview mode: the database isn't connected yet, so nothing was sent or saved.</p>}
-          <Seal />
-          <p className="cx-eyebrow">RSVP confirmed</p>
+          <Wordmark />
+          <p className="gx-eyebrow"><i aria-hidden="true" /> RSVP confirmed</p>
           <h1 className="tf-title sm">Pack your bags. You're going.</h1>
           <p className="cx-presenter">{EVENT.name} · {EVENT.presenter}</p>
           <p className="tf-lede">
@@ -561,6 +552,7 @@ function Done({ form, result, preview }) {
 function Bounced({ onBack }) {
   return (
     <motion.main className="tf tf-center" {...screenFx}>
+      <div className="tf-hero-bg" aria-hidden="true"><img src={HERO.form} alt="" /></div>
       <section className="tf-welcome-in">
         <p className="cx-eyebrow">Door check</p>
         <h1 className="tf-title sm">Not this party, angel.</h1>
@@ -577,6 +569,7 @@ function Bounced({ onBack }) {
 function Closed() {
   return (
     <motion.main className="tf tf-center" {...screenFx}>
+      <div className="tf-hero-bg" aria-hidden="true"><img src={HERO.form} alt="" /></div>
       <section className="tf-welcome-in">
         <p className="cx-eyebrow">{EVENT.name}</p>
         <h1 className="tf-title sm">The guest list is closed.</h1>
@@ -591,8 +584,14 @@ function Closed() {
 
 /* ── pieces ──────────────────────────────────────────── */
 
-export function Seal({ className = 'cx-seal' }) {
-  return <span className={className} aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
+// The After Hours wordmark, set in type (Allie, 16 Dec: no AH monogram, all-caps sans serif).
+export function Wordmark({ small = false }) {
+  return (
+    <span className={'gx-brand' + (small ? '' : ' big')} role="img" aria-label="After Hours: 2027, a her.exe event">
+      <b>AFTER HOURS: 2027</b>
+      <small>A HER.EXE EVENT</small>
+    </span>
+  )
 }
 
 let uid = 0

@@ -126,3 +126,18 @@ export const LOUNGE_RULES = [
   'No real brands on characters unless you have permission.',
   'Be nice. Allie sees every card and can take a photo down.',
 ]
+
+// Glass look (Allie, 16 Dec): every page opens on a venue photo fading into black, cycling through the venue shots.
+const V = (f) => `/collab/venue/after-hours-${f}.webp`
+export const HERO = {
+  invite: V('arrival'),
+  approve: V('red-carpet'),
+  friends: V('friends'), // Allie's step and repeat portrait, for Find friends
+  prompts: V('photo-booth'),
+  rsvp: V('red-carpet'),
+  form: V('step-and-repeat'),
+  done: V('arrival'),
+  kit: V('step-and-repeat'),
+  review: V('photo-booth'),
+  backstage: V('red-carpet'),
+}

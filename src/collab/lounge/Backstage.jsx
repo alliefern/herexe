@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { EVENT, PHOTO_OPS, PAIR_KINDS, OP_NAME, MIDNIGHT_SEATS } from '../content'
+import { HERO, EVENT, PHOTO_OPS, PAIR_KINDS, OP_NAME, MIDNIGHT_SEATS } from '../content'
 import { backstageClient, forceDemo, ago } from './api'
 import { Face } from './Lounge'
+import GlassPage from '../GlassPage'
 
 // Same admin key as the door list (/collab/review), kept for this browser tab only.
 const KEY = 'collab-admin-key'
@@ -59,9 +60,9 @@ export default function Backstage() {
   }
   if (!data) {
     return (
+      <GlassPage photo="backstage" img={HERO.backstage} eyebrow="Backstage" lines={['Backstage']}>
       <main className="cx-shell">
         <form className="cx-card" onSubmit={(e) => { e.preventDefault(); load() }}>
-          <p className="cx-eyebrow">{EVENT.name}</p>
           <h1 className="cx-title">Backstage</h1>
           <div className="cx-field">
             <label className="cx-label" htmlFor="k">Admin key</label>
@@ -71,6 +72,7 @@ export default function Backstage() {
           <div className="cx-nav"><button className="cx-btn">Go backstage</button></div>
         </form>
       </main>
+      </GlassPage>
     )
   }
 
@@ -79,31 +81,19 @@ export default function Backstage() {
   const ctx = { data, byId, act, client, say }
 
   return (
-    <div className="lx">
-      {client.demo && <p className="lx-demo">Preview with sample guests. Nothing here is real or saved.</p>}
-      <header className="lx-top">
-        <span className="lx-brand">
-          <span className="lx-seal" aria-hidden="true"><img src={EVENT.brand.seal} alt="" /></span>
-          <span><b>{EVENT.name}</b><small>Backstage</small></span>
-        </span>
-        <span className="lx-top-links">
-          <a href="/collab/review">Door list</a>
-          <a href="/collab/lounge?demo" target="_blank" rel="noreferrer">See the guest view</a>
-        </span>
-      </header>
-      <nav className="lx-tabs">
-        {TABS.map(([k, label]) => {
-          const n = k === 'proofs' ? needs : 0
-          return <button key={k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{label}{n > 0 && <i>{n}</i>}</button>
-        })}
-      </nav>
+    <GlassPage photo="backstage" img={HERO.backstage} eyebrow="Backstage · Kate's side of the party" lines={['Backstage']} demo={client.demo} motionKey={tab}
+      nav={TABS.map(([k, label]) => {
+        const n = k === 'proofs' ? needs : 0
+        return <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>{label}{n > 0 && <i>{n}</i>}</button>
+      })}
+      right={<><a className="gx-tab-link" href="/collab/review">Door list</a><a className="gx-tab-link" href="/collab/lounge?demo" target="_blank" rel="noreferrer">Guest view</a></>}>
       <main className="lx-shell wide" key={tab}>
         {tab === 'guests' && <Guests {...ctx} />}
         {tab === 'proofs' && <Proofs {...ctx} />}
         {tab === 'shots' && <Shots {...ctx} />}
       </main>
       <p className={'lx-toast' + (toast ? ' on' : '')} role="status" aria-live="polite">{toast}</p>
-    </div>
+    </GlassPage>
   )
 }
 

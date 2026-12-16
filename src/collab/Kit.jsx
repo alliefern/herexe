@@ -1,5 +1,6 @@
 import React from 'react'
-import { EVENT, KIT, TIMELINE, VENUE } from './content'
+import { EVENT, HERO, KIT, TIMELINE, VENUE } from './content'
+import GlassPage from './GlassPage'
 import { Footer } from './Apply'
 
 // Unlisted page linked from the acceptance email. Nothing private lives here:
@@ -10,12 +11,10 @@ export default function Kit() {
         : <span className="cx-btn ghost" aria-disabled="true">{label}: landing 23 December</span>
 
   return (
+    <GlassPage photo="kit" img={HERO.kit} eyebrow="Guest kit · You're in" lines={['Everything for', 'your night']}>
     <main className="cx-shell">
       <section className="cx-card">
-        <p className="cx-eyebrow">Guest kit</p>
-        <h1 className="cx-hero sm">You're in. Welcome to {EVENT.name}.</h1>
-        <p className="cx-presenter">{EVENT.presenter}</p>
-        <p className="cx-lede">Everything for your night is on this page. Keep it handy.</p>
+        <p className="cx-lede">You're in. Everything for your night is on this page, so keep it handy.</p>
 
         <h2 className="cx-h2">The arrival reel</h2>
         <p className="cx-lede sm">
@@ -75,5 +74,6 @@ export default function Kit() {
       </section>
       <Footer />
     </main>
+    </GlassPage>
   )
 }

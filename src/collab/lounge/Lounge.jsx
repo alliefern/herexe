@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './lounge.css'
-import './lounge-glass.css'
 import { useGlassMotion, useReactiveButtons } from './motion'
-import { EVENT, KIT, KIT_CONTENTS, TIMELINE, PHOTO_OPS, PAIR_KINDS, OP_NAME, LOUNGE_RULES } from '../content'
+import { HERO, EVENT, KIT, KIT_CONTENTS, TIMELINE, PHOTO_OPS, PAIR_KINDS, OP_NAME, LOUNGE_RULES } from '../content'
 import { loungeClient, takeKeyFromLink, forgetKey, forceDemo, ago, initials } from './api'
 import PromptLibrary from './Prompts'
 
@@ -94,9 +93,9 @@ export default function Lounge() {
           <Face g={byId[data.me.id]} size={36} />
         </span>
       </header>
-      <section className="gx-hero" aria-labelledby="gx-title">
+      <section className="gx-hero" aria-labelledby="gx-title" data-photo={tab}>
         <div className="gx-hero-img" aria-hidden="true">
-          <img src="/collab/venue/after-hours-arrival.webp" alt="" fetchpriority="high" />
+          <img src={HERO[tab] || HERO.invite} alt="" fetchpriority="high" />
         </div>
         <div className="gx-hero-copy">
           <p className="gx-eyebrow"><i aria-hidden="true" /> The guest lounge · New Year’s Eve</p>

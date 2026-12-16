@@ -1,6 +1,6 @@
 // Motion for the glass lounge (Allie, 16 Dec): animations on load, GSAP scroll, reactive buttons.
 // Everything here is skipped for people who ask their device for reduced motion.
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
@@ -12,7 +12,11 @@ const useIso = typeof window === 'undefined' ? useEffect : useLayoutEffect
 const REVEAL = [
   '.lx-invbar', '.lx-block', '.lx-mycard', '.lx-op', '.lx-steps li', '.lx-kit li', '.lx-guest',
   '.lx-proof', '.lx-empty', '.pl-card', '.lx-asks > *', '.lx-settled li',
-].map((s) => `.lx-shell ${s}`).join(',')
+  '.kx-venue figure', '.cx-h2', '.cx-app', '.lx-row-card', '.lx-stats > div', '.lx-new', '.cx-review-head',
+].map((s) => `:is(.lx-shell, .cx-shell) ${s}`).join(',')
+
+// gsap.from on a selector that matches nothing logs a warning, so only animate what is on the page.
+const has = (root, sel) => root.querySelector(sel)
 
 export function useGlassMotion(root, tab, ready) {
   // Once, when the lounge first appears: the hero settles, the bar drops in, the headline rises.
@@ -21,13 +25,17 @@ export function useGlassMotion(root, tab, ready) {
     const mm = gsap.matchMedia()
     const ctx = gsap.context(() => {
       mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const r = root.current
         const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
-        tl.from('.gx-hero-img img', { scale: 1.18, autoAlpha: 0, duration: 2.2, ease: 'power3.out' })
-          .from('.gx-bar', { y: -24, autoAlpha: 0, duration: 1.1 }, 0.15)
-          .from('.gx-tabs button', { y: -10, autoAlpha: 0, stagger: 0.06, duration: 0.8, clearProps: 'transform,opacity,visibility' }, 0.35)
-          .from('.gx-eyebrow', { y: 14, autoAlpha: 0, duration: 0.9 }, 0.4)
-          .from('.gx-line > span', { yPercent: 110, duration: 1.3, stagger: 0.12 }, 0.45)
-          .from(['.lx-body > .lx-shell', '.lx-todo'], { y: 40, autoAlpha: 0, duration: 1.2, clearProps: 'transform,opacity,visibility' }, 0.7)
+        const from = (sel, vars, at) => { if (has(r, sel)) tl.from(sel, vars, at) }
+        from('.gx-hero-img img', { scale: 1.18, autoAlpha: 0, duration: 2.2, ease: 'power3.out' }, 0)
+        from('.gx-bar', { y: -24, autoAlpha: 0, duration: 1.1 }, 0.15)
+        from('.gx-tabs button', { y: -10, autoAlpha: 0, stagger: 0.06, duration: 0.8, clearProps: 'transform,opacity,visibility' }, 0.35)
+        from('.gx-hero .gx-eyebrow', { y: 14, autoAlpha: 0, duration: 0.9 }, 0.4)
+        from('.gx-line > span', { yPercent: 110, duration: 1.3, stagger: 0.12 }, 0.45)
+        from('.lx-body > .lx-shell, .gx-frame > main', { y: 40, autoAlpha: 0, duration: 1.2, clearProps: 'transform,opacity,visibility' }, 0.7)
+        from('.lx-todo', { y: 40, autoAlpha: 0, duration: 1.2, clearProps: 'transform,opacity,visibility' }, 0.8)
+        if (!has(r, '.gx-hero')) return
 
         // Scroll: the venue drifts and dims behind the content, the headline lifts away.
         gsap.to('.gx-hero-img img', {
@@ -48,6 +56,16 @@ export function useGlassMotion(root, tab, ready) {
     }, root)
     return () => { ctx.revert(); mm.revert() }
   }, [ready])
+
+  // A new tab brings a new venue photo: fade it in.
+  const lastTab = useRef(tab)
+  useEffect(() => {
+    if (!ready || !root.current || lastTab.current === tab) return
+    lastTab.current = tab
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const img = root.current.querySelector('.gx-hero-img')
+    if (img) gsap.fromTo(img, { opacity: 0 }, { opacity: 1, duration: 0.9, ease: 'power2.out', clearProps: 'opacity' })
+  }, [ready, tab])
 
   // Every tab: cards rise in as they come into view.
   useIso(() => {
@@ -70,20 +88,5 @@ export function useGlassMotion(root, tab, ready) {
   }, [ready, tab])
 }
 
-// Buttons answer the pointer: a soft light follows the cursor across them, and they press in on tap.
-export function useReactiveButtons(root) {
-  useEffect(() => {
-    const el = root.current
-    if (!el) return
-    const sel = '.cx-btn, .gx-tabs button, .lx-seg button, .pl-cats button, .pl-chips button, .pl-slides button, .lx-check-t, button.lx-guest'
-    const move = (e) => {
-      const b = e.target.closest?.(sel)
-      if (!b) return
-      const r = b.getBoundingClientRect()
-      b.style.setProperty('--mx', `${e.clientX - r.left}px`)
-      b.style.setProperty('--my', `${e.clientY - r.top}px`)
-    }
-    el.addEventListener('pointermove', move, { passive: true })
-    return () => el.removeEventListener('pointermove', move)
-  })
-}
+// Kept for the lounge's import; the listener now lives on the document (see ../reactive.js).
+export function useReactiveButtons() {}
