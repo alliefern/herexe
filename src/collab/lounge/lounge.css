@@ -1,11 +1,11 @@
 /* The guest lounge + backstage. Builds on collab.css (colours, fonts, .cx-btn, .cx-input).
-   Black tie: ink, ivory, silver, one cherry red. Members' club, not a dashboard. */
+   After Hours brand: ink, ivory, oxblood. Members' club, not a dashboard. */
 .lx { min-height: 100dvh; display: flex; flex-direction: column; }
 .lx-demo { background: var(--ice); color: var(--ink); text-align: center; font-size: 13px; font-weight: 600; padding: 8px 12px; letter-spacing: 0.04em; }
 
 .lx-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px clamp(18px, 4vw, 48px) 16px; border-bottom: 1px solid rgba(244, 239, 230, 0.1); }
 .lx-brand { display: flex; align-items: center; gap: 14px; text-decoration: none; }
-.lx-brand b { display: block; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 20px; letter-spacing: 0.06em; }
+.lx-brand b { display: block; font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: 0.01em; }
 .lx-brand small { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: var(--lime); margin-top: 3px; }
 .lx-me { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-style: italic; font-size: 19px; }
 .lx-top-links { display: flex; gap: 18px; font-size: 13px; letter-spacing: 0.06em; }
@@ -13,9 +13,8 @@
 
 .lx-seal {
   display: inline-grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%;
-  font-family: var(--serif); font-style: italic; font-size: 16px; color: #f1d9d9;
-  background: radial-gradient(circle at 35% 30%, #c43a46, var(--cherry) 55%, #5e0f16);
-  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.18), inset 0 0 0 4px rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.5);
+  background: var(--oxblood);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.25), inset 0 0 0 4px rgba(246, 241, 232, 0.14), 0 4px 14px rgba(0, 0, 0, 0.5);
 }
 .lx-seal.big { width: 72px; height: 72px; font-size: 26px; margin-bottom: 26px; }
 
@@ -34,8 +33,8 @@
 .lx-loading { font-family: var(--serif); font-style: italic; font-size: 22px; opacity: 0.7; text-align: center; margin-top: 30vh; }
 .lx-door { text-align: center; margin-top: 10vh; }
 
-.lx-h1 { font-family: var(--display); font-synthesis: none; text-transform: uppercase; font-weight: 400; font-size: clamp(40px, 8vw, 76px); line-height: 0.92; letter-spacing: -0.02em; margin-bottom: 18px; }
-.lx-h2 { font-family: var(--display); font-synthesis: none; text-transform: uppercase; font-weight: 400; font-size: 28px; letter-spacing: 0.01em; margin: 0 0 14px; }
+.lx-h1 { font-family: var(--display); font-synthesis: none; font-weight: 400; font-size: clamp(40px, 8vw, 76px); line-height: 0.95; letter-spacing: -0.005em; margin-bottom: 18px; }
+.lx-h2 { font-family: var(--display); font-synthesis: none; font-weight: 400; font-size: 28px; letter-spacing: 0.01em; margin: 0 0 14px; }
 .lx-h2 small { font-family: var(--sans); font-size: 12px; letter-spacing: 0.14em; color: var(--lime); margin-left: 10px; }
 .lx-h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.1; margin-bottom: 8px; }
 .lx-lede { font-size: 18px; line-height: 1.55; color: rgba(244, 239, 230, 0.84); max-width: 62ch; margin-bottom: 18px; }

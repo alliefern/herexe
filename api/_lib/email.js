@@ -1,6 +1,8 @@
 // Server-only. Sends the instant "You're going" email through Resend's HTTP API.
 // Needs RESEND_API_KEY. COLLAB_EMAIL_FROM sets the sender (the domain must be verified in Resend).
 // If either is missing the RSVP still saves, and the guest gets their lounge link on screen instead.
+import { siteUrl } from './clients.js'
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 export const emailReady = () => Boolean(process.env.RESEND_API_KEY && process.env.COLLAB_EMAIL_FROM)
@@ -29,11 +31,11 @@ Make sure @${characterIg} is a public account, label everything as AI, and use #
 See you on the carpet,
 Kate Francis (an AI character by her.exe)`
 
-  const html = `<!doctype html><html><body style="margin:0;background:#0b0a0a;color:#f4efe6;font-family:Georgia,serif">
+  const html = `<!doctype html><html><body style="margin:0;background:#0c0b0a;color:#f6f1e8;font-family:Georgia,serif">
 <div style="max-width:560px;margin:0 auto;padding:40px 28px">
-<p style="font:600 11px/1.4 Arial,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#b9b2a3;margin:0 0 18px">RSVP confirmed</p>
-<h1 style="font-weight:400;font-size:34px;line-height:1.1;margin:0 0 6px;text-transform:uppercase;letter-spacing:.02em">Pack your bags.<br>You're going.</h1>
-<p style="font:600 12px/1.4 Arial,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#e8e0d0;margin:0 0 26px">After Hours: 2027 · A her.exe event</p>
+<img src="${siteUrl()}/collab/brand/wordmark-ivory.png" width="260" alt="After Hours, a her.exe event" style="display:block;width:260px;height:auto;margin:0 0 28px;border:0">
+<p style="font:600 11px/1.4 Arial,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#b9b2a3;margin:0 0 14px">RSVP confirmed · New Year's Eve 2026</p>
+<h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:40px;line-height:1.05;margin:0 0 24px">Pack your bags.<br>You're going.</h1>
 <p style="font:16px/1.6 Arial,sans-serif;margin:0 0 16px">Hi ${esc(name)}, ${esc(character)} is on the list. New Year's Eve, black tie, Golden Age Glamour. Red carpet, champagne tower, and a secret performance we've been sworn not to talk about.</p>
 <p style="margin:28px 0"><a href="${esc(loungeUrl)}" style="display:inline-block;background:#f4efe6;color:#0b0a0a;text-decoration:none;font:600 13px Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:16px 26px">Enter the guest lounge</a></p>
 <p style="font:13px/1.6 Arial,sans-serif;color:#b9b2a3;margin:0 0 24px">This link is your key, just for you. Please don't share it.</p>

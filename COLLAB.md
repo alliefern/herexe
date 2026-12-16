@@ -20,9 +20,7 @@ Landscape, at least 2000px wide, with Kate on the right half (the text sits on t
 
 ## Fonts
 
-Headlines use **Thornfield Serif**, the Lime Cursor headline face (copied from the lime-cursor repo to
-`public/fonts/thornfield-serif.woff`). It's hairline-thin, so it only runs big and in capitals.
-Check its licence covers a second site.
+Branding: Allie's After Hours logo files are in `public/collab/brand/` (wordmark and AH monogram, ivory, black and oxblood). Headlines use **Instrument Serif**. Palette: ink `#0c0b0a`, ivory `#f6f1e8`, oxblood `#3b0a12`.
 
 ## Things to change
 

@@ -4,6 +4,13 @@ export const EVENT = {
   name: 'After Hours: 2027',
   presenter: 'A her.exe Event',
   monogram: 'AH',
+  // Allie's After Hours logo files (16 Dec). Ivory versions sit on the black pages.
+  brand: {
+    wordmark: '/collab/brand/wordmark-ivory.webp',
+    wordmarkPng: '/collab/brand/wordmark-ivory.png',
+    seal: '/collab/brand/monogram-ivory-on-oxblood.webp',
+    sealPng: '/collab/brand/monogram-ivory-on-oxblood.png',
+  },
   hashtag: '#AfterHoursHerExe',
   host: 'Kate Francis',
   hostIg: 'katefrancisai', // from Allie's test RSVP (Dec 15)
