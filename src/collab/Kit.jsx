@@ -53,7 +53,7 @@ export default function Kit() {
 
         <h2 className="cx-h2">Dates</h2>
         <ol className="cx-timeline">
-          {TIMELINE.slice(2).map(([when, what]) => <li key={when}><span>{when}</span>{what}</li>)}
+          {TIMELINE.slice(1).map(([when, what]) => <li key={when}><span>{when}</span>{what}</li>)}
         </ol>
         <p className="cx-fine">Dress code: {EVENT.dressCode}</p>
       </section>

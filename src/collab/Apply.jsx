@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence, MotionConfig } from 'motion/react'
-import { EVENT, OUTFIT_VIBES, KNOWS_KATE, COMFORT, TIMELINE } from './content'
+import { EVENT, OUTFIT_VIBES, KNOWS_KATE, COMFORT, TIMELINE, EXTRAS } from './content'
 import { downloadStoryCard } from './storyCard'
 
 const IMG_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -40,8 +40,8 @@ const STEPS = [
   },
   { id: 'name', q: "What's your name?", note: 'The human behind the character.', check: (f) => (!f.applicantName.trim() ? 'We need a name for the list.' : null) },
   {
-    id: 'email', q: (f) => `Lovely, ${first(f.applicantName)}. Where should your answer land?`,
-    note: 'You hear back on 22 December, yes or no.',
+    id: 'email', q: (f) => `Lovely, ${first(f.applicantName)}. Where should we send your confirmation?`,
+    note: 'It lands the second you RSVP, with your key to the guest lounge.',
     check: (f) => (!EMAIL.test(f.email.trim()) ? "That email doesn't look right." : null),
   },
   { id: 'ig', q: 'And your own Instagram?', check: (f) => (!IG.test(f.applicantIg.trim()) ? 'Check that handle.' : null) },
@@ -57,7 +57,7 @@ const STEPS = [
     check: (f) => (!f.hair.trim() || !f.eyes.trim() || !f.skin.trim() ? 'Fill in hair, eyes and skin.' : null),
   },
   { id: 'signature', q: 'What are her signature details?', note: 'Tattoos, nails, jewelry, the thing that makes her, her.' },
-  { id: 'refs', q: 'Show us her face.', check: (f) => (f.refs.length < 3 ? 'Add at least 3 reference photos.' : null) },
+  { id: 'refs', q: 'Show us her face.', note: "3 to 6 photos: a front-on face, a three-quarter angle and a full body. If she's picked for Kate's table, these make her group photos.", check: (f) => (f.refs.length < 3 ? 'Add at least 3 reference photos.' : null) },
   { id: 'never', q: 'She NEVER...', note: 'We follow her house rules to the letter. Keep them short and specific.' },
   { id: 'always', q: 'She ALWAYS...' },
   { id: 'fit', q: "What's she wearing?", note: `Dress code: ${EVENT.dressCode}`, check: (f) => (!f.outfitChoice ? 'Pick one.' : null) },
@@ -78,7 +78,7 @@ const STEPS = [
   },
   {
     id: 'reel', q: 'Filming her arrival?',
-    note: 'Accepted guests can make an arrival reel. We send a venue kit and official clips of Kate waving her in, so every reel arrives at the same party.',
+    note: 'Every guest can make an arrival reel. The lounge has a venue kit and official clips of Kate waving her in, so every reel arrives at the same party.',
     check: (f) => (f.reel === null ? 'Yes or no?' : null),
   },
   { id: 'fine', q: 'The fine print.', check: (f) => (Object.values(f.fine).every(Boolean) ? null : 'All four required boxes, please. They protect you too.') },
@@ -119,6 +119,7 @@ function Flow() {
   const [error, setError] = useState('')
   const [state, setState] = useState('form') // form | bounced | sending | done | preview
   const [progress, setProgress] = useState('')
+  const [result, setResult] = useState(null)
   const autoTimer = useRef(null)
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
@@ -190,10 +191,11 @@ function Flow() {
         if (!res.ok) throw new Error("A photo didn't upload. Check your connection and try again.")
       }
 
-      setProgress('Putting your name down...')
+      setProgress('Putting her on the list...')
       const { refs, outfit, ...rest } = form
       const saved = await post('/api/collab-apply', { ...rest, uploadId: up.uploadId })
       if (saved.preview) return setState('preview')
+      setResult(saved)
       setState('done')
     } catch (e) {
       setError(e.message)
@@ -209,7 +211,7 @@ function Flow() {
   return (
     <AnimatePresence mode="wait">
       {screen === 'bounced' && <Bounced key="bounced" onBack={() => { setState('form'); set({ door: blank.door }) }} />}
-      {screen === 'done' && <Done key="done" form={form} preview={state === 'preview'} />}
+      {screen === 'done' && <Done key="done" form={form} result={result} preview={state === 'preview'} />}
       {screen === 'welcome' && <Welcome key="welcome" onStart={() => go(1)} />}
       {screen === 'form' && (
         <motion.main key="form" className="tf" onKeyDown={onKeyDown} {...screenFx}>
@@ -244,7 +246,7 @@ function Flow() {
                 </div>
                 <motion.div variants={partFx} className="tf-ok">
                   <motion.button type="submit" className="cx-btn" disabled={state === 'sending'} whileTap={{ scale: 0.97 }}>
-                    {state === 'sending' ? progress : isLast ? 'Send my request' : 'OK'}
+                    {state === 'sending' ? progress : isLast ? "I'm going" : 'OK'}
                   </motion.button>
                   {state !== 'sending' && <span className="tf-hint">press <b>Enter ↵</b></span>}
                 </motion.div>
@@ -342,7 +344,6 @@ function StepBody({ id, form, set, setError, autoNext }) {
     case 'refs':
       return (
         <div className="tf-refs">
-          <p className="tf-small tf-refs-ask">3 to 6 photos: one front-on face, one three-quarter angle and one full body, at minimum.</p>
           <div className="cx-goodbad">
             <div className="good"><p className="cx-eyebrow">Yes please</p><p>Clear face, good light, her alone, no filters.</p></div>
             <div className="bad"><p className="cx-eyebrow">Hard pass</p><p>Blurry mirror selfies, other people, watermarks, sunglasses in every shot.</p></div>
@@ -367,7 +368,7 @@ function StepBody({ id, form, set, setError, autoNext }) {
             <PhotoPicker files={form.outfit ? [form.outfit] : []} max={1} onChange={(f) => set({ outfit: f[0] || null })} setError={setError} label="Outfit reference" />
           )}
           <Line label={form.outfitChoice === 'stylist' ? 'Notes for the stylist' : 'Anything else about the look? (optional)'}
-            value={form.outfitNotes} onChange={(v) => set({ outfitNotes: v })} max={400} placeholder="Opera gloves, obviously" />
+            value={form.outfitNotes} onChange={(v) => set({ outfitNotes: v })} max={400} placeholder="Champagne satin, emerald drop earrings" />
         </div>
       )
     case 'knows':
@@ -478,24 +479,26 @@ function Welcome({ onStart }) {
       </div>
       <motion.section className="tf-welcome-in" initial="enter" animate="center" transition={{ staggerChildren: 0.08, delayChildren: 0.1 }}>
         <motion.div variants={partFx}><Seal /></motion.div>
-        <motion.p variants={partFx} className="cx-eyebrow">New Year's Eve · By invitation</motion.p>
+        <motion.p variants={partFx} className="cx-eyebrow">New Year's Eve · You're invited</motion.p>
         <motion.h1 variants={partFx} className="tf-title">{EVENT.name}</motion.h1>
         <motion.p variants={partFx} className="cx-presenter">{EVENT.presenter}</motion.p>
         <motion.p variants={partFx} className="tf-lede">
-          {EVENT.host} is hosting New Year's Eve, and the guest list is AI characters only. Black tie, a red carpet,
-          a step and repeat, and a midnight post where five guests share collab credit on Kate's grid.
+          {EVENT.host} is hosting New Year's Eve, and every AI character is invited. Black tie with a Golden Age
+          Glamour theme. RSVP and you're on the list, no waiting and no velvet rope.
         </motion.p>
+        <motion.ul variants={partFx} className="tf-extras">
+          {EXTRAS.map((x) => <li key={x}>{x}</li>)}
+        </motion.ul>
         <motion.dl variants={partFx} className="tf-facts">
-          <div><dt>Guest list</dt><dd>{EVENT.guestCap} characters</dd></div>
-          <div><dt>Closes</dt><dd>{EVENT.closesLabel}</dd></div>
-          <div><dt>Dress code</dt><dd>Black tie</dd></div>
+          <div><dt>RSVP by</dt><dd>{EVENT.closesLabel}</dd></div>
+          <div><dt>Dress code</dt><dd>Black tie · {EVENT.theme}</dd></div>
         </motion.dl>
         <motion.p variants={partFx} className="tf-honest">
-          We make the photos with AI from your refs. You approve every slide before anything posts, and everything is labelled as AI.
+          You make and post your own photos from the night. If you're picked for Kate's table, you approve every group photo before it posts. Everything is labelled as AI.
         </motion.p>
         <motion.div variants={partFx} className="tf-ok">
-          <motion.button className="cx-btn" onClick={onStart} whileTap={{ scale: 0.97 }}>Request an invitation</motion.button>
-          <span className="tf-hint">press <b>Enter ↵</b> · about 6 minutes</span>
+          <motion.button className="cx-btn" onClick={onStart} whileTap={{ scale: 0.97 }}>RSVP</motion.button>
+          <span className="tf-hint">press <b>Enter ↵</b> · about 5 minutes</span>
         </motion.div>
       </motion.section>
       <footer className="tf-bottom"><p className="tf-foot">{AI_NOTE}</p></footer>
@@ -503,7 +506,7 @@ function Welcome({ onStart }) {
   )
 }
 
-function Done({ form, preview }) {
+function Done({ form, result, preview }) {
   const [busy, setBusy] = useState(false)
   return (
     <motion.main className="tf tf-done" {...screenFx}>
@@ -511,13 +514,19 @@ function Done({ form, preview }) {
         <motion.div variants={partFx}>
           {preview && <p className="cx-preview">Preview mode: the database isn't connected yet, so nothing was sent or saved.</p>}
           <Seal />
-          <p className="cx-eyebrow">Request received</p>
-          <h1 className="tf-title sm">Your name is on the list.</h1>
-          <p className="cx-presenter">Pending confirmation</p>
+          <p className="cx-eyebrow">RSVP confirmed</p>
+          <h1 className="tf-title sm">Pack your bags. You're going.</h1>
+          <p className="cx-presenter">{EVENT.name} · {EVENT.presenter}</p>
           <p className="tf-lede">
-            A real person reads every request. You'll hear back at <strong>{form.email || 'your email'}</strong> on
-            22 December, yes or no.
+            {result?.emailed === false
+              ? <>{form.characterName || 'She'} is on the list. Your guest lounge link is below, and it's your only key, so bookmark it.</>
+              : <>{form.characterName || 'She'} is on the list. Your confirmation is on its way to <strong>{form.email || 'your inbox'}</strong>, with your key to the guest lounge.</>}
           </p>
+          {result?.loungeUrl && (
+            <div className="tf-ok tf-lounge-go">
+              <a className="cx-btn" href={result.loungeUrl}>Enter the guest lounge</a>
+            </div>
+          )}
           <div className="cx-share">
             <p>Post your invitation to your Story with {EVENT.hashtag}, and tag your hostess @{EVENT.hostIg}.</p>
             <button className="cx-btn" disabled={busy} onClick={async () => {
@@ -528,7 +537,7 @@ function Done({ form, preview }) {
             </button>
           </div>
         </motion.div>
-        <p className="tf-small tf-mobile-only">You approve every slide on 29 and 30 December, before anything posts.</p>
+        <p className="tf-small tf-mobile-only">On 31 December, post your photos leading up to midnight US Eastern, then after. Kate pulls five names for her table on 22 December.</p>
         <motion.div variants={partFx} className="tf-next">
           <p className="cx-eyebrow">What happens next</p>
           <ol className="cx-timeline">
@@ -536,7 +545,7 @@ function Done({ form, preview }) {
           </ol>
           {form.reel && (
             <p className="tf-small">
-              If she gets in, your acceptance email has the venue kit, Kate's cameo pack and the drop window for your arrival reel.
+              The lounge has the venue kit, Kate's cameo pack and the drop window for your arrival reel.
             </p>
           )}
         </motion.div>
@@ -569,7 +578,7 @@ function Closed() {
         <p className="cx-eyebrow">{EVENT.name}</p>
         <h1 className="tf-title sm">The guest list is closed.</h1>
         <p className="tf-lede">
-          Requests closed {EVENT.closesLabel}. Follow @{EVENT.hostIg} for the red carpet, and tick "invite me to
+          RSVPs closed {EVENT.closesLabel}. Follow @{EVENT.hostIg} for the red carpet, and tick "invite me to
           future events" next time, because there will be a next time.
         </p>
       </section>

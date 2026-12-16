@@ -109,9 +109,20 @@ export default function Backstage() {
 // ─────────────────────────────────────────────────────────────
 // Guests: RSVPs, photo ops, lounge links
 // ─────────────────────────────────────────────────────────────
-function Guests({ data, act }) {
+function Guests({ data, act, say }) {
   const g = data.guests
   const midnight = g.filter((x) => x.photo_ops.includes('midnight_table')).length
+  // Kate's table: fill the empty seats at random from guests who are coming and not already seated.
+  async function pickRandom() {
+    const open = MIDNIGHT_SEATS - midnight
+    if (open <= 0) return say(`Kate’s table is full. Take someone off first.`)
+    const pool = g.filter((x) => !x.photo_ops.includes('midnight_table') && x.guest_rsvp !== 'not_attending')
+    if (!pool.length) return say('Nobody left to pick.')
+    const picks = [...pool].sort(() => Math.random() - 0.5).slice(0, open)
+    if (!confirm(`Seat ${picks.map((x) => x.character_name).join(', ')} at Kate’s table?`)) return
+    for (const x of picks) await act('photo_ops', { id: x.id, ops: [...x.photo_ops, 'midnight_table'] })
+    say(`Seated ${picks.length} at Kate’s table.`)
+  }
   const stat = [
     ['Confirmed', g.length],
     ['Attending', g.filter((x) => x.guest_rsvp === 'attending').length],
@@ -123,15 +134,20 @@ function Guests({ data, act }) {
     <>
       <div className="lx-stats">
         {stat.map(([k, v]) => <div key={k}><b>{v}</b><span>{k}</span></div>)}
-        <div className={midnight > MIDNIGHT_SEATS ? 'over' : ''}><b>{midnight}/{MIDNIGHT_SEATS}</b><span>Midnight table</span></div>
+        <div className={midnight > MIDNIGHT_SEATS ? 'over' : ''}><b>{midnight}/{MIDNIGHT_SEATS}</b><span>Kate’s table</span></div>
+      </div>
+      <div className="cx-actions">
+        <button className="cx-btn sm" onClick={pickRandom} disabled={midnight >= MIDNIGHT_SEATS}>
+          {midnight >= MIDNIGHT_SEATS ? 'Kate’s table is full' : midnight ? `Fill ${MIDNIGHT_SEATS - midnight === 1 ? 'the last seat' : `the last ${MIDNIGHT_SEATS - midnight} seats`} at random` : `Pick ${MIDNIGHT_SEATS} for Kate’s table at random`}
+        </button>
       </div>
       {midnight > MIDNIGHT_SEATS && (
-        <p className="lx-note">More than {MIDNIGHT_SEATS} guests are booked for the midnight table. Instagram caps a post at {MIDNIGHT_SEATS} collaborators, so split them across two posts or move someone.</p>
+        <p className="lx-note">More than {MIDNIGHT_SEATS} guests are at Kate’s table. Instagram caps a post at {MIDNIGHT_SEATS} collaborators, so split them across two posts or move someone.</p>
       )}
-      <p className="cx-fine">Only approved guests show here. Approve people on the <a href="/collab/review">door list</a> first. Declined and waitlisted people never get a lounge link.</p>
+      <p className="cx-fine">Everyone who RSVPs is confirmed straight away and gets their lounge link by email. Remove anyone who breaks the house rules and their lounge link stops working at once.</p>
       <div className="lx-rows">
         {g.map((x) => <GuestRow key={x.id} g={x} act={act} />)}
-        {!g.length && <p className="lx-lede sm">No approved guests yet.</p>}
+        {!g.length && <p className="lx-lede sm">No RSVPs yet.</p>}
       </div>
     </>
   )
@@ -184,12 +200,15 @@ function GuestRow({ g, act }) {
         <button className="cx-btn sm ghost" onClick={() => act('mute', { id: g.id, muted: !g.lounge_muted }, g.lounge_muted ? 'Posting back on.' : 'Posting paused.')}>
           {g.lounge_muted ? 'Unpause posting' : 'Pause posting'}
         </button>
+        <button className="cx-btn sm ghost lx-danger" onClick={() => confirm(`Remove ${g.character_name} from the guest list? Their lounge link stops working straight away.`) && act('remove_guest', { id: g.id }, `${g.character_name} is off the list.`)}>
+          Remove from the list
+        </button>
       </div>
       {link && (
         <div className="lx-link-out">
           <input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Lounge link" />
           <button className="cx-btn sm" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
-          <p className="cx-fine">Paste it into {g.character_name}’s acceptance email. It’s only shown once. Lost it? Make a new one.</p>
+          <p className="cx-fine">Send this to {g.character_name} if they lost their email. It’s only shown once, and the old link no longer works.</p>
         </div>
       )}
     </article>

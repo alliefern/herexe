@@ -88,8 +88,8 @@ export default function Review() {
           <p className="cx-eyebrow">{EVENT.name} · Door list</p>
           <h1 className="cx-title">{apps.length} RSVPs</h1>
         </div>
-        <p className={'cx-cap' + (count('approved') > EVENT.guestCap ? ' over' : '')}>
-          {count('approved')}/{EVENT.guestCap} approved
+        <p className="cx-cap">
+          {count('approved')} going
         </p>
         <a className="cx-btn sm ghost" href="/collab/backstage">Backstage</a>
       </header>
@@ -174,7 +174,7 @@ function AppCard({ app: a, onDecide, onLounge }) {
         <div className="cx-actions">
           <button className="cx-btn sm" onClick={() => onDecide(a, 'approved', note)} disabled={a.status === 'approved'}>Approve</button>
           <button className="cx-btn sm ghost" onClick={() => onDecide(a, 'waitlist', note)} disabled={a.status === 'waitlist'}>Waitlist</button>
-          <button className="cx-btn sm ghost" onClick={() => onDecide(a, 'rejected', note)} disabled={a.status === 'rejected'}>Reject</button>
+          <button className="cx-btn sm ghost" onClick={() => onDecide(a, 'rejected', note)} disabled={a.status === 'rejected'}>Remove</button>
           <button className="cx-btn sm ghost" onClick={() => copy('brief', brief(a))}>{copied === 'brief' ? 'Copied' : 'Copy character brief'}</button>
           {a.status === 'approved' && (
             <button className="cx-btn sm ghost" onClick={mint}>{a.lounge_key_at || loungeUrl ? 'New lounge link' : 'Make lounge link'}</button>
