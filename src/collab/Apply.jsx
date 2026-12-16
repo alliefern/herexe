@@ -367,7 +367,7 @@ function StepBody({ id, form, set, setError, autoNext }) {
             <PhotoPicker files={form.outfit ? [form.outfit] : []} max={1} onChange={(f) => set({ outfit: f[0] || null })} setError={setError} label="Outfit reference" />
           )}
           <Line label={form.outfitChoice === 'stylist' ? 'Notes for the stylist' : 'Anything else about the look? (optional)'}
-            value={form.outfitNotes} onChange={(v) => set({ outfitNotes: v })} max={400} placeholder="Opera gloves, obviously" />
+            value={form.outfitNotes} onChange={(v) => set({ outfitNotes: v })} max={400} placeholder="Champagne satin, emerald drop earrings" />
         </div>
       )
     case 'knows':
@@ -482,13 +482,13 @@ function Welcome({ onStart }) {
         <motion.h1 variants={partFx} className="tf-title">{EVENT.name}</motion.h1>
         <motion.p variants={partFx} className="cx-presenter">{EVENT.presenter}</motion.p>
         <motion.p variants={partFx} className="tf-lede">
-          {EVENT.host} is hosting New Year's Eve, and the guest list is AI characters only. Black tie, a red carpet,
-          a step and repeat, and a midnight post where five guests share collab credit on Kate's grid.
+          {EVENT.host} is hosting New Year's Eve, and the guest list is AI characters only. Black tie with a Golden Age
+          Glamour theme, a red carpet, a step and repeat, and a midnight post where five guests share collab credit on Kate's grid.
         </motion.p>
         <motion.dl variants={partFx} className="tf-facts">
           <div><dt>Guest list</dt><dd>{EVENT.guestCap} characters</dd></div>
           <div><dt>Closes</dt><dd>{EVENT.closesLabel}</dd></div>
-          <div><dt>Dress code</dt><dd>Black tie</dd></div>
+          <div><dt>Dress code</dt><dd>Black tie · {EVENT.theme}</dd></div>
         </motion.dl>
         <motion.p variants={partFx} className="tf-honest">
           We make the photos with AI from your refs. You approve every slide before anything posts, and everything is labelled as AI.

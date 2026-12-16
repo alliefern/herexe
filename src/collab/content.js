@@ -15,7 +15,9 @@ export const EVENT = {
   // Drop the image at public/collab/hero.jpg (or change this path). Until it exists, the
   // screen shows a repeating AH step-and-repeat wall instead.
   heroImage: '/collab/hero.jpg',
-  dressCode: 'Black tie. Black, silver and one cherry red detail.',
+  // Allie's pick (Dec 16): plain black tie, awards-night style, with a Golden Age Glamour theme. Any colour.
+  theme: 'Golden Age Glamour',
+  dressCode: 'Black tie. Theme: Golden Age Glamour, a 1950s awards night. Column gowns, opera gloves, diamonds and razor-sharp tuxes.',
   // Allie picked US midnight (Dec 15). Assumed US Eastern: midnight ET = 5 AM UK on 1 January.
   dropWindow: 'on 31 December between 9 PM and 11:59 PM US Eastern time (2 AM to 4:59 AM UK time on 1 January), before the midnight post',
 }
@@ -36,12 +38,12 @@ export const TIMELINE = [
 ]
 
 export const OUTFIT_VIBES = [
-  'Black column gown',
-  'Liquid silver slip',
-  'Cherry red satin',
-  'Black velvet + diamonds',
-  'Tailored tux',
-  'Sheer black + silver jewelry',
+  'Satin column gown',
+  'Strapless gown + opera gloves',
+  'Velvet gown + diamond necklace',
+  'Beaded sheath + faux fur stole',
+  'Off-the-shoulder gown + pearls',
+  'Classic tux + bow tie',
 ]
 
 export const KNOWS_KATE = [

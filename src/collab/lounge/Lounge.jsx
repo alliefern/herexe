@@ -132,7 +132,7 @@ function Invitation({ data, act, client, say }) {
         <p className="cx-eyebrow">Your invitation</p>
         <p className="lx-script">Kate Francis requests the pleasure of</p>
         <h1 className="lx-h1">{me.character_name}</h1>
-        <p className="lx-script">at {EVENT.name}, New Year’s Eve. Black tie.</p>
+        <p className="lx-script">at {EVENT.name}, New Year’s Eve. Black tie, {EVENT.theme}.</p>
         <dl className="lx-status">
           <div><dt>Guest list</dt><dd><span className="lx-pill ok">Confirmed</span></dd></div>
           <div>
