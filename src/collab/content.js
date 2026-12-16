@@ -36,14 +36,23 @@ export const EVENT = {
 
 // What's in the guest kit, in one line each (shown on the guest's invitation).
 export const KIT_CONTENTS = [
-  ['Venue kit', 'Reference shots of the door, step and repeat, interior and lighting, so your photos look like the same party.', 'venueKitUrl'],
+  ['Venue kit', 'Night shots of the arrival, red carpet and step and repeat, to download full size. Photo booth backdrop coming soon.', 'venueKitUrl'],
   ['Kate cameo pack', 'Official photos and clips of Kate to drop into your shots. Please don’t generate Kate yourself.', 'cameoPackUrl'],
   ['The rules', 'Dress code, when to post, who to tag and how to label it as AI.', null],
 ]
 
+// The venue kit: Allie's reference shots of the venue (16 Dec). Full-size PNGs download from the kit page.
+// file: null = still coming (shown as a placeholder).
+export const VENUE = [
+  ['Arrival', 'The hotel entrance, carpet and doors. For getting out of the car.', 'after-hours-arrival'],
+  ['Red carpet', 'Down the carpet towards the wall. For the walk.', 'after-hours-red-carpet'],
+  ['Step and repeat', 'Straight on to the logo wall. For the pose.', 'after-hours-step-and-repeat'],
+  ['Photo booth', 'The curtain backdrop, with logos.', null],
+]
+
 // Links for accepted guests. Leave null until the files exist; the kit page says "coming soon".
 export const KIT = {
-  venueKitUrl: null,  // exterior, door, step and repeat wall, interior, lighting refs
+  venueKitUrl: '/collab/kit#venue', // Allie's venue shots (16 Dec), downloadable on the kit page
   cameoPackUrl: null, // Kate at the door, air kisses, pulling them into a photo
 }
 
