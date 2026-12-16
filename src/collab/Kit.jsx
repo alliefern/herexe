@@ -1,5 +1,5 @@
 import React from 'react'
-import { EVENT, KIT, TIMELINE } from './content'
+import { EVENT, KIT, TIMELINE, VENUE } from './content'
 import { Footer } from './Apply'
 
 // Unlisted page linked from the acceptance email. Nothing private lives here:
@@ -24,8 +24,24 @@ export default function Kit() {
           air kisses and pulling you into a photo. Splice them in.
         </p>
         <div className="cx-actions">
-          {link(KIT.venueKitUrl, 'Venue kit')}
           {link(KIT.cameoPackUrl, 'Kate cameo pack')}
+        </div>
+
+        <h2 className="cx-h2" id="venue">The venue kit</h2>
+        <p className="cx-lede sm">Use these as the background or reference for your photos so everyone arrives at the same party. Tap Download for the full-size file.</p>
+        <div className="kx-venue">
+          {VENUE.map(([name, use, file]) => (
+            <figure key={name} className={file ? '' : 'soon'}>
+              {file
+                ? <a href={`/collab/venue/${file}.png`} target="_blank" rel="noreferrer"><img src={`/collab/venue/${file}.webp`} alt={`After Hours venue: ${name.toLowerCase()}`} loading="lazy" /></a>
+                : <span>Coming soon</span>}
+              <figcaption>
+                <b>{name}</b>
+                <span>{use}</span>
+                {file && <a className="kx-dl" href={`/collab/venue/${file}.png`} download={`${file}.png`}>Download full size</a>}
+              </figcaption>
+            </figure>
+          ))}
         </div>
 
         <div className="cx-honest">

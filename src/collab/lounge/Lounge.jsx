@@ -339,7 +339,7 @@ function Invitation({ data, act, client, say }) {
             <li key={name}>
               <b>{name}</b>
               <span>{what}</span>
-              {linkKey && !KIT[linkKey] && <em>Coming soon</em>}
+              {linkKey && (KIT[linkKey] ? <a className="lx-link" href={KIT[linkKey]}>Open</a> : <em>Coming soon</em>)}
             </li>
           ))}
         </ul>
