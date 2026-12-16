@@ -5,7 +5,7 @@
 // which the server only fills for consented, still-opted-in partners, and never with Kate).
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from './Lounge'
-import { CATEGORIES, CAMERAS, MAX_PEOPLE, VENUES, buildPrompt, isKate, venueImg, venuePng } from './prompts'
+import { CATEGORIES, CAMERAS, MAX_PEOPLE, REELS, buildPrompt, isKate, venueImg, venuePng } from './prompts'
 
 export default function PromptLibrary({ data, act, client, say, go }) {
   const [cat, setCat] = useState(CATEGORIES[0].key)
@@ -46,6 +46,8 @@ export default function PromptLibrary({ data, act, client, say, go }) {
           })}
         </div>
       </section>
+
+      <Reels onOpen={(ep) => setOpen({ category: { key: 'reels', name: `Reels series · Episode ${ep.ep}`, chaos: ep.chaos }, prompt: ep })} />
 
       {open && <Builder {...open} data={data} say={say} go={go} onClose={() => setOpen(null)} />}
     </>
@@ -153,8 +155,16 @@ function Builder({ category, prompt, data, say, go, onClose }) {
   const [withBody, setWithBody] = useState(true)
   const [cams, setCams] = useState(() => slides.map((s) => s.camera || prompt.camera))
   const [withVenue, setWithVenue] = useState(true)
-  const s = slides[slide]
+  const [variant, setVariant] = useState(0)
+  const v = prompt.variants?.[variant]
+  // A Reels twist variant can swap the scene. Its pose and solo/group text win over the episode's.
+  const s = v ? { ...slides[slide], ...v, pose: v.pose || slides[slide].pose } : slides[slide]
   const venue = withVenue ? s.venue || null : null
+  // A co-star twist ("same dress as a friend") needs a consented Find friends partner: no solo,
+  // no typed-in names, never Kate. Nobody gets cast in your drama without saying yes first.
+  const costar = Boolean(v?.costar)
+  const minCount = costar ? 2 : 1
+  useEffect(() => { if (count < minCount) setCount(minCount) }, [minCount])
 
   // Keep the slots list the same length as the slider.
   useEffect(() => {
@@ -174,10 +184,10 @@ function Builder({ category, prompt, data, say, go, onClose }) {
       return { name: c.character_name, look: c.look, outfit: c.outfit_desc, face: Math.min(perFace, c.face.length), body: withBody ? c.body.length : 0, faceSrc: c.face, bodySrc: c.body }
     }),
   ]
-  const missing = people.some((p) => p === null)
+  const missing = people.some((p) => p === null) || (costar && people.some((p) => p?.other))
   const kate = people.some((p) => p?.other && isKate(p.name))
-  const ready = !missing && !kate
-  const out = ready ? buildPrompt({ scene: count === 1 ? s.solo : s.group, people, camera: cams[slide], venue, chaos: category.chaos || s.chaos }) : null
+  const ready = !missing && !kate && people.length === count && Boolean(count === 1 ? s.solo : s.group)
+  const out = ready ? buildPrompt({ shot: s, people, camera: cams[slide], venue, chaos: category.chaos || s.chaos }) : null
 
   async function copy() {
     try { await navigator.clipboard.writeText(out.text); say('Copied. Go make something gorgeous.') }
@@ -189,6 +199,20 @@ function Builder({ category, prompt, data, say, go, onClose }) {
       <p className="lx-gold">{category.name}</p>
       <h2 className="lx-h2">{prompt.title}</h2>
 
+      {prompt.hook && (
+        <div className="pl-ep">
+          <p className="pl-ep-date">{prompt.date}</p>
+          <p className="pl-hook">{prompt.hook}</p>
+          <ol className="pl-beats">{prompt.beats.map((b) => <li key={b}>{b}</li>)}</ol>
+        </div>
+      )}
+      {prompt.variants && (
+        <div className="pl-slides" role="tablist" aria-label="Pick your twist">
+          {prompt.variants.map((x, i) => <button key={x.key} role="tab" aria-selected={variant === i} className={variant === i ? 'on' : ''} onClick={() => setVariant(i)}>{x.label}</button>)}
+        </div>
+      )}
+      {costar && <p className="pl-warn">Co-stars come from Find friends only, so they’ve already said yes. Keep it a friendly rivalry, nobody’s the villain, and check they’re happy with it before it posts.</p>}
+
       {slides.length > 1 && (
         <div className="pl-slides" role="tablist" aria-label="Slides">
           {slides.map((x, i) => <button key={x.label} role="tab" aria-selected={slide === i} className={slide === i ? 'on' : ''} onClick={() => setSlide(i)}>{i + 1}. {x.label}</button>)}
@@ -198,7 +222,7 @@ function Builder({ category, prompt, data, say, go, onClose }) {
       <div className="pl-step">
         <label className="pl-count">
           <span className="cx-label">People in the photo <b>{count}</b></span>
-          <input type="range" min={1} max={MAX_PEOPLE} value={count} onChange={(e) => setCount(Number(e.target.value))} aria-valuetext={`${count} ${count === 1 ? 'person' : 'people'}`} />
+          <input type="range" min={minCount} max={MAX_PEOPLE} value={count} onChange={(e) => setCount(Number(e.target.value))} aria-valuetext={`${count} ${count === 1 ? 'person' : 'people'}`} />
         </label>
         <ol className="pl-who">
           <li><span className="pl-n">1</span><b>{me.character_name}</b><span className="cx-fine">You</span></li>
@@ -209,7 +233,7 @@ function Builder({ category, prompt, data, say, go, onClose }) {
                 <select className="cx-input pl-sel" value={x.id} onChange={(e) => setSlot(i, e.target.value === 'other' ? blankOther() : { id: e.target.value })} aria-label={`Person ${i + 2}`}>
                   <option value="" disabled>Who’s this?</option>
                   {crew.map((g) => <option key={g.id} value={g.id} disabled={taken.includes(g.id) && x.id !== g.id}>{g.character_name}</option>)}
-                  <option value="other">Someone else (type it)</option>
+                  {!costar && <option value="other">Someone else (type it)</option>}
                 </select>
                 {x.id === 'other' && (
                   <div className="pl-other">
@@ -224,6 +248,7 @@ function Builder({ category, prompt, data, say, go, onClose }) {
             </li>
           ))}
         </ol>
+        {count > 1 && !crew.length && costar && <p className="pl-warn">This twist needs a friend who’s said yes to a shoot with you. Pick another twist, or ask someone in Find friends first.</p>}
         {count > 1 && !crew.length && (
           <p className="cx-fine">Friends show up here once you’ve both said yes in <button className="lx-link" onClick={() => { onClose(); go('friends') }}>Find friends</button>.</p>
         )}
@@ -270,5 +295,34 @@ function Builder({ category, prompt, data, say, go, onClose }) {
         </div>
       )}
     </Modal>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// Make it a Reels series: nine episodes from the invite to the walk home, dated so they land before the night.
+// ─────────────────────────────────────────────────────────────
+function Reels({ onOpen }) {
+  return (
+    <section className="lx-block pl-reels">
+      <div className="lx-block-h">
+        <p className="lx-gold">Make it a Reels series</p>
+        <h2 className="lx-h2">Nine episodes. One very good night.</h2>
+        <p className="lx-sub">Post the lead-up so your followers are invested by the time you hit the carpet. Each episode comes with a hook, the beats and a prompt for the key frame. Label every one as AI.</p>
+      </div>
+      <ol className="pl-eps">
+        {REELS.map((ep) => (
+          <li key={ep.key}>
+            <button className={'pl-epi' + (ep.twist ? ' twist' : '')} onClick={() => onOpen(ep)}>
+              <span className="pl-epn">{ep.ep}</span>
+              <span className="lx-grow">
+                <span className="pl-ept">{ep.title}</span>
+                <span className="pl-eph">{ep.hook}</span>
+              </span>
+              <span className="pl-epd">{ep.date}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
