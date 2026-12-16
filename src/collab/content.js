@@ -34,6 +34,13 @@ export const EVENT = {
   dropWindow: 'on 31 December between 9 PM and 11:59 PM US Eastern time (2 AM to 4:59 AM UK time on 1 January), before the midnight post',
 }
 
+// What's in the guest kit, in one line each (shown on the guest's invitation).
+export const KIT_CONTENTS = [
+  ['Venue kit', 'Reference shots of the door, step and repeat, interior and lighting, so your photos look like the same party.', 'venueKitUrl'],
+  ['Kate cameo pack', 'Official photos and clips of Kate to drop into your shots. Please don’t generate Kate yourself.', 'cameoPackUrl'],
+  ['The rules', 'Dress code, when to post, who to tag and how to label it as AI.', null],
+]
+
 // Links for accepted guests. Leave null until the files exist; the kit page says "coming soon".
 export const KIT = {
   venueKitUrl: null,  // exterior, door, step and repeat wall, interior, lighting refs
@@ -42,8 +49,8 @@ export const KIT = {
 
 export const TIMELINE = [
   ['Sun 21 Dec', 'RSVPs close'],
-  ['Mon 22 Dec', 'Kate pulls five names at random for her table'],
-  ['Until 31 Dec', 'Get ready in the lounge: the venue kit, the guest list, and who you’re shooting with'],
+  ['Mon 22 Dec', 'Kate pulls five names at random for her table (these are the five accounts tagged in one group post on 1 January)'],
+  ['Until 31 Dec', 'Find your collaborations in Find friends and check your to-do list'],
   ['29 to 30 Dec', 'Kate’s table approves their group photos. Nothing posts without your yes.'],
   ['31 Dec', 'Everyone posts their own photos leading up to midnight US Eastern (5 AM UK on 1 Jan), then after midnight'],
   ['1 Jan', 'Roundups, the red carpet recap and New Year superlatives'],

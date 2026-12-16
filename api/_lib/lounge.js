@@ -7,6 +7,8 @@ export const LOUNGE_MAX_BYTES = 15 * 1024 * 1024
 export const PHOTO_OPS = ['arrivals', 'step_repeat', 'photo_booth', 'midnight_table', 'morning_after']
 // What guests pair up for in Find friends (and opt into on their card).
 export const PAIR_KINDS = ['selfie', 'photo_booth']
+// Photo ops a guest adds their own shot for (Kate's table photos come from Kate).
+export const SHOT_OPS = ['arrivals', 'step_repeat', 'photo_booth', 'morning_after']
 export const SIGNED_FOR = 3600
 
 export const hashKey = (key) => createHash('sha256').update(String(key)).digest('hex')
@@ -22,7 +24,7 @@ export async function guestFor(request) {
   if (key.length < 20 || key.length > 100) return null
   const { data } = await db()
     .from('collab_applications')
-    .select('id, status, character_name, character_ig, applicant_name, photo_ops, guest_rsvp, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_muted, lounge_seen_at, reel_opt_in, comfort')
+    .select('id, status, character_name, character_ig, applicant_name, photo_ops, guest_rsvp, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, lounge_muted, lounge_seen_at, reel_opt_in, comfort')
     .eq('event', EVENT)
     .eq('lounge_key_hash', hashKey(key))
     .maybeSingle()

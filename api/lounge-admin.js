@@ -18,7 +18,7 @@ export async function GET(request) {
 
   const [guestsQ, proofsQ, peopleQ, logQ, pairsQ] = await Promise.all([
     sb.from('collab_applications')
-      .select('id, character_name, character_ig, applicant_name, email, photo_ops, guest_rsvp, guest_rsvp_at, lounge_key_at, lounge_seen_at, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_muted, comfort, reel_opt_in')
+      .select('id, character_name, character_ig, applicant_name, email, photo_ops, guest_rsvp, guest_rsvp_at, lounge_key_at, lounge_seen_at, lounge_bio, lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, lounge_muted, comfort, reel_opt_in')
       .eq('event', EVENT).eq('status', 'approved').order('character_name'),
     sb.from('lounge_proofs').select('*').eq('event', EVENT).order('updated_at', { ascending: false }),
     sb.from('lounge_proof_guests').select('*'),
@@ -31,12 +31,14 @@ export async function GET(request) {
   const urls = await signedViews([
     ...guestsQ.data.map((g) => g.lounge_portrait),
     ...guestsQ.data.map((g) => g.lounge_outfit),
+    ...guestsQ.data.flatMap((g) => Object.values(g.lounge_shots || {})),
     ...proofsQ.data.map((p) => p.image_path),
   ])
 
   return json({
-    guests: guestsQ.data.map(({ lounge_portrait, lounge_outfit, lounge_open_to, ...g }) => ({
+    guests: guestsQ.data.map(({ lounge_portrait, lounge_outfit, lounge_open_to, lounge_shots, ...g }) => ({
       ...g, portrait: urls[lounge_portrait] || null, outfit: urls[lounge_outfit] || null, open_to: lounge_open_to || [], has_link: Boolean(g.lounge_key_at),
+      shots: Object.fromEntries(Object.entries(lounge_shots || {}).map(([k, v]) => [k, urls[v] || null])),
     })),
     proofs: proofsQ.data.map(({ image_path, ...p }) => ({
       ...p,
@@ -164,8 +166,21 @@ export async function POST(request) {
       return error ? fail() : json({ ok: true })
     }
 
-    // Take something off a guest's card: their character photo, outfit photo, or line.
+    // Take something off a guest's card: their character photo, outfit photo, or line. field 'shot:<op>' = a photo-op shot.
     case 'clear_card': {
+      if (String(b.field || '').startsWith('shot:')) {
+        const op = b.field.slice(5)
+        if (!UUID.test(id)) return bad()
+        const { data: g } = await sb.from('collab_applications').select('lounge_shots').eq('id', id).maybeSingle()
+        const shots = { ...(g?.lounge_shots || {}) }
+        if (!shots[op]) return json({ ok: true })
+        const path = shots[op]
+        delete shots[op]
+        const { error } = await sb.from('collab_applications').update({ lounge_shots: shots }).eq('id', id)
+        if (error) return fail()
+        await sb.storage.from(LOUNGE_BUCKET).remove([path])
+        return json({ ok: true })
+      }
       const col = { portrait: 'lounge_portrait', outfit: 'lounge_outfit', bio: 'lounge_bio' }[b.field]
       if (!UUID.test(id) || !col) return bad()
       const { data: g } = await sb.from('collab_applications').select(col).eq('id', id).maybeSingle()
