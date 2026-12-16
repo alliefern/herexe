@@ -4,6 +4,7 @@ import { useGlassMotion, useReactiveButtons } from './motion'
 import { HERO, EVENT, KIT, KIT_CONTENTS, TIMELINE, PHOTO_OPS, PAIR_KINDS, OP_NAME, LOUNGE_RULES } from '../content'
 import { loungeClient, takeKeyFromLink, forgetKey, forceDemo, ago, initials } from './api'
 import PromptLibrary from './Prompts'
+import StoryInvite, { storyState } from '../StoryInvite'
 
 const TABS = [
   ['invite', 'Your invitation'],
@@ -19,6 +20,9 @@ export default function Lounge() {
   const [state, setState] = useState(key || client.demo ? 'loading' : 'nokey')
   const [tab, setTab] = useState(() => (TABS.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'invite'))
   const [toast, setToast] = useState('')
+  // Allie's "I'm attending" Story image: pops up on the first visit, then lives on the to-do list.
+  const [story, setStory] = useState(() => storyState())
+  const [storyOpen, setStoryOpen] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -32,6 +36,7 @@ export default function Lounge() {
   }, [client])
 
   useEffect(() => { if (state === 'loading') load() }, [])
+  useEffect(() => { if (state === 'ok' && !story) setStoryOpen(true) }, [state])
   // Keep everything live while the tab is open: new requests, answers and photos show up on their own,
   // and coming back to the tab refreshes straight away.
   useEffect(() => {
@@ -112,12 +117,13 @@ export default function Lounge() {
           {tab === 'friends' && <Friends {...ctx} />}
           {tab === 'prompts' && <PromptLibrary {...ctx} />}
         </main>
-        <ToDo data={data} byId={byId} waiting={waiting} go={go} act={act} />
+        <ToDo data={data} byId={byId} waiting={waiting} go={go} act={act} story={story} openStory={() => setStoryOpen(true)} />
       </div>
       <footer className="lx-foot">
         Kate Francis is an AI character made by her.exe. Every photo from {EVENT.name} is AI-generated and labelled as AI.
         This lounge is private to confirmed guests.
       </footer>
+      {storyOpen && <StoryInvite onClose={(v) => { setStory(storyState() || v); setStoryOpen(false); if (v === 'posted') say('Ticked off. See you on the carpet.') }} />}
       <p className={'lx-toast' + (toast ? ' on' : '')} role="status" aria-live="polite">{toast}</p>
     </div>
   )
@@ -143,7 +149,7 @@ function countdown(now) {
   return hours > 1 ? `The ball drops in ${hours} hours` : `The ball drops in ${Math.max(1, Math.ceil(left / 60000))} minutes`
 }
 
-function ToDo({ data, byId, waiting, go, act }) {
+function ToDo({ data, byId, waiting, go, act, story, openStory }) {
   const now = useNow()
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState(null)
@@ -160,6 +166,10 @@ function ToDo({ data, byId, waiting, go, act }) {
 
   // One line each. Tap a line for the details and buttons.
   const items = []
+  items.push({
+    key: 'story', done: story === 'posted', open: () => { setOpen(false); openStory() },
+    title: 'Post your invite to your Story',
+  })
   for (const p of asks) {
     const name = other(p)?.character_name
     items.push({
@@ -234,7 +244,7 @@ function ToDo({ data, byId, waiting, go, act }) {
               {it.tick
                 ? <button className="lx-box" onClick={it.tick} aria-label={it.done ? `Untick ${it.title}` : `Tick ${it.title}`} aria-pressed={!!it.done}>{it.done ? '✓' : ''}</button>
                 : <span className="lx-box" aria-hidden="true">{it.done ? '✓' : ''}</span>}
-              <button className="lx-check-t" onClick={() => setDetail(it.key)}>{it.title}<span aria-hidden="true">›</span></button>
+              <button className="lx-check-t" onClick={() => (it.open ? it.open() : setDetail(it.key))}>{it.title}<span aria-hidden="true">›</span></button>
             </li>
           ))}
         </ul>

@@ -1,0 +1,24 @@
+/* "I'm attending" Story pop-up. Same glass look as the rest of /collab. */
+.sx { width: min(820px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 22px;
+  background: rgba(14, 14, 15, 0.82); backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  color: #f4f4f2; font-family: 'DM Sans Variable', system-ui, sans-serif; overflow: auto; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.sx::backdrop { background: rgba(6, 6, 7, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.sx[open] { animation: sx-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes sx-rise { from { opacity: 0; transform: translateY(24px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sx[open] { animation: none; } }
+.sx-in { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 32px; align-items: center; padding: 28px; }
+.sx-pic { margin: 0; }
+.sx-pic img { display: block; width: 100%; height: auto; aspect-ratio: 941 / 1672; object-fit: cover; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12); }
+.sx-copy .gx-eyebrow { margin: 0 0 14px; }
+.sx-h { margin: 0 0 16px; font-size: clamp(28px, 3.4vw, 38px); line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; text-transform: none; }
+.sx-cta { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1.5; }
+.sx-small { margin: 0 0 22px; font-size: 14px; color: rgba(244, 244, 242, 0.66); line-height: 1.5; }
+.sx-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.sx-link { margin-top: 14px; padding: 6px 0; background: none; border: 0; color: rgba(244, 244, 242, 0.75); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sx-link:hover { color: #c8f542; }
+@media (max-width: 640px) {
+  .sx-in { grid-template-columns: 1fr; gap: 18px; padding: 18px; }
+  .sx-pic { width: min(220px, 60vw); margin: 0 auto; }
+  .sx-h { font-size: 26px; }
+  .sx-actions .cx-btn { flex: 1 1 100%; }
+}
