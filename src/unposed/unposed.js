@@ -1,10 +1,11 @@
-// UNPOSED sales page: three screens in the right-hand panel. 1) the pack, 2) the add-on offer, 3) Stripe's embedded checkout.
+// Sales page for UNPOSED (/unposed) and SHE'S THE BOSS (/boss), picked by <body data-product>. Three screens in the right-hand panel. 1) the pack, 2) the add-on offer, 3) Stripe's embedded checkout.
 // No JS? The main button falls back to /members.
 const $ = (id) => document.getElementById(id)
 const panel = document.querySelector('.panel')
 const say = (t) => { const m = $('msg'); m.textContent = t; m.hidden = !t }
 const money = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0)
 const params = new URLSearchParams(location.search)
+const PRODUCT = document.body.dataset.product || 'unposed'
 const preview = params.has('preview') // shows the offer screen even while the add-on isn't for sale
 
 if (params.get('bought') === '1') $('done').hidden = false
@@ -14,8 +15,9 @@ const picked = new Set()
 
 const loadConfig = async () => {
   if (cfg) return cfg
-  const r = await fetch('/api/unposed-config')
+  const r = await fetch('/api/unposed-config?product=' + encodeURIComponent(PRODUCT))
   cfg = await r.json()
+  if (!r.ok) throw new Error(cfg.error || 'Checkout isn’t switched on yet. Check back soon.')
   return cfg
 }
 const waitForStripe = () =>
@@ -36,7 +38,8 @@ const show = (name) => {
 }
 const killCheckout = () => { if (checkout) { try { checkout.destroy() } catch {} checkout = null } }
 
-const offered = () => (cfg ? cfg.addons.find((a) => a.live || preview) : null)
+// The $5 add-on, unless it isn't for sale or they already own it.
+const offered = () => (cfg && cfg.addon && (cfg.addon.live || preview) && !cfg.owned.includes(cfg.addon.id) ? cfg.addon : null)
 
 
 // the flip-through preview: swipe, arrows, or the arrow keys
@@ -91,14 +94,14 @@ async function openCheckout() {
   const S = await waitForStripe()
   stripe = stripe || S(c.publishableKey)
   killCheckout()
-  const add = c.addons.find((a) => picked.has(a.id))
-  $('summary').textContent = 'UNPOSED $10' + (add ? ' + ' + add.title + ' ' + money(add.cents) : '')
+  const add = c.addon && picked.has(c.addon.id) ? c.addon : null
+  $('summary').textContent = c.product.title + ' ' + money(c.product.cents) + (add ? ' + ' + add.title + ' ' + money(add.cents) : '')
   show('checkout')
   const fetchClientSecret = async () => {
     const r = await fetch('/api/unposed-checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId: 'unposed', addons: [...picked] }),
+      body: JSON.stringify({ productId: PRODUCT, addons: [...picked] }),
     })
     const d = await r.json().catch(() => ({}))
     if (r.status === 409) { location.assign('/members'); throw new Error('owned') }
@@ -120,6 +123,7 @@ const buy = $('buy')
 buy.addEventListener('click', async (e) => {
   e.preventDefault()
   if (buy.getAttribute('aria-busy') === 'true') return
+  if (cfg && cfg.owned.includes(PRODUCT)) return location.assign('/members') // already theirs
   buy.setAttribute('aria-busy', 'true')
   const label = buy.textContent
   buy.textContent = 'ONE SEC…'
@@ -150,3 +154,8 @@ $('add-no').addEventListener('click', async () => {
 $('back').addEventListener('click', () => { killCheckout(); show(offered() ? 'offer' : 'info') })
 
 if (preview) loadConfig().then(() => { const a = offered(); if (a) { fillOffer(a); show('offer') } }).catch(() => {})
+
+// Already signed in and own this pack? Say so instead of selling it again.
+loadConfig().then((c) => {
+  if (c.owned.includes(PRODUCT)) { buy.textContent = 'YOU OWN THIS. OPEN IT →'; buy.href = '/members' }
+}).catch(() => {})

@@ -15,9 +15,11 @@ export async function POST(request) {
   if (!p || !p.sellable) return json({ error: 'That one isn’t on sale.' }, 400)
   if (email && (await owns(email, p.id))) return json({ error: 'You already own this one. Open it from your products.' }, 409)
 
-  const adds = [...new Set(Array.isArray(body.addons) ? body.addons : [])].map((id) => ADDONS[id]).filter((a) => a && a.live)
+  let adds = [...new Set(Array.isArray(body.addons) ? body.addons : [])].map((id) => ADDONS[id]).filter((a) => a && a.live && a.id !== p.id)
+  // Never sell someone a pack they already own (signed in): drop it from the cart.
+  if (email) adds = (await Promise.all(adds.map(async (a) => ((await owns(email, a.id)) ? null : a)))).filter(Boolean)
 
-  const price = process.env.STRIPE_PRICE_UNPOSED
+  const price = p.id === 'unposed' ? process.env.STRIPE_PRICE_UNPOSED : undefined
   const money = (x, name) => ({
     price_data: { currency: x.currency, unit_amount: x.cents, product_data: { name, description: x.blurb } },
     quantity: 1,

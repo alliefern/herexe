@@ -186,7 +186,7 @@ function Preview({ form, big }) {
   )
 }
 
-function Library({ me, counts, waiting, buying, buyErr, unlocking, onOpen, onBuy, onWait }) {
+function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
   const owned = me.owned.includes('unposed')
   const price = PRICE(me.prices.unposed)
   const boss = me.owned.includes('boss')
@@ -207,29 +207,17 @@ function Library({ me, counts, waiting, buying, buyErr, unlocking, onOpen, onBuy
           <div className="pk-d">Candid, caught-mid-moment photo prompts, each with its photo.</div>
           <button type="button" className="pbtn pb-open" disabled={buying}>{owned ? 'OPEN COLLECTION' : buying ? 'OPENING CHECKOUT…' : 'BUY COLLECTION · ' + price}</button>
         </div>
-        {boss ? (
-          <div className="pk pk-live" onClick={() => onOpen('boss')}>
-            <span className="own">OWNED</span>
-            <div className="fan">
-              <img className="fl fl0" style={{ zIndex: 10 }} src="/boss/005.webp" alt="" />
-              <img className="fl fl1" style={{ zIndex: 9 }} src="/boss/012.webp" alt="" />
-            </div>
-            <div className="pk-t">She’s the Boss</div>
-            <div className="pk-m">{counts.boss} prompts</div>
-            <div className="pk-d">Corporate-fashion photo prompts, each with its photo.</div>
-            <button type="button" className="pbtn pb-open">OPEN COLLECTION</button>
+        <div className="pk pk-live" onClick={boss ? () => onOpen('boss') : () => window.location.assign('/boss')}>
+          {boss && <span className="own">OWNED</span>}
+          <div className="fan">
+            <img className="fl fl0" style={{ zIndex: 10 }} src="/boss/005.webp" alt="" />
+            <img className="fl fl1" style={{ zIndex: 9 }} src="/boss/012.webp" alt="" />
           </div>
-        ) : (
-          <div className="pk pk-soon">
-            <div className="fan">
-              <img className="fl" style={{ filter: 'grayscale(1) brightness(.55)' }} src="/boss/005.webp" alt="" />
-            </div>
-            <div className="pk-t">She’s the Boss</div>
-            <div className="pk-m">Coming soon</div>
-            <div className="pk-d">Corporate-fashion photo prompts. Hear first.</div>
-            <button type="button" className={'pbtn pb-buy' + (waiting ? ' copied' : '')} onClick={onWait}>{waiting ? "YOU'RE ON THE LIST" : 'JOIN THE WAITLIST'}</button>
-          </div>
-        )}
+          <div className="pk-t">She’s the Boss</div>
+          <div className="pk-m">{counts.boss} prompts{boss ? '' : ' · ' + PRICE(me.prices.boss)}</div>
+          <div className="pk-d">Corporate-fashion photo prompts, each with its photo.</div>
+          <button type="button" className="pbtn pb-open">{boss ? 'OPEN COLLECTION' : 'BUY COLLECTION · ' + PRICE(me.prices.boss)}</button>
+        </div>
       </div>
     </main>
   )
@@ -558,12 +546,6 @@ function Members() {
   // Buying happens on the sales page, so there's one place to land and one checkout.
   const buy = () => window.location.assign('/unposed')
 
-  const wait = async () => {
-    const on = !me.waitlist.includes('boss')
-    setMe({ ...me, waitlist: on ? [...me.waitlist, 'boss'] : me.waitlist.filter((x) => x !== 'boss') })
-    tickFn(520, true)
-    api.waitlist('boss', on)
-  }
   const openPack = (id) => {
     setProduct(id)
     setFilter('ALL')
@@ -583,7 +565,7 @@ function Members() {
         {showNav && <Header me={me} sound={sound} onSound={() => { setSound(!sound); save({ sound: !sound }) }} onLibrary={() => go('library')} onCharacters={() => openDrawer(false)} onSignOut={signOut} />}
         {screen === 'setup' && <Setup form={form} setForm={setForm} onSave={saveChar} onSkip={() => go('library')} />}
         {screen === 'library' && (
-          <Library me={me} counts={me.counts} waiting={me.waitlist.includes('boss')} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={openPack} onBuy={buy} onWait={wait} />
+          <Library me={me} counts={me.counts} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={openPack} onBuy={buy} />
         )}
         {screen === 'gallery' && (
           <Gallery product={product} prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
