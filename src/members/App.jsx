@@ -11,6 +11,7 @@ const FIELDS = [
   { key: 'traits', q: 'What are some defining characteristics of your character?', hint: 'Face, build, vibe.', ph: 'Tall, strong brows, dry sense of humor', multi: true },
   { key: 'unique', q: 'Do they have anything unique about them that has to be maintained?', hint: 'Freckles, a scar, a tattoo. Anything that must stay the same.', ph: 'Light freckles across the nose, a small beauty mark above the lip', multi: true },
 ]
+const PRODUCT_TITLES = { unposed: 'Unposed', boss: 'She’s the Boss' }
 const PRICE = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0)
 const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID().slice(0, 12) : Date.now().toString(36))
 
@@ -58,7 +59,7 @@ function Header({ me, sound, onSound, onLibrary, onCharacters, onSignOut }) {
           <NavIcon d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z" />
           <span className="tx">MY PRODUCTS</span>
         </button>
-        {me.owned.includes('unposed') && (
+        {me.owned.length > 0 && (
           <button className="lnk nv" onClick={onCharacters}>
             <NavIcon d="M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
             <span className="tx">CHARACTERS</span>
@@ -185,41 +186,56 @@ function Preview({ form, big }) {
   )
 }
 
-function Library({ me, count, waiting, buying, buyErr, unlocking, onOpen, onBuy, onWait }) {
+function Library({ me, counts, waiting, buying, buyErr, unlocking, onOpen, onBuy, onWait }) {
   const owned = me.owned.includes('unposed')
   const price = PRICE(me.prices.unposed)
+  const boss = me.owned.includes('boss')
   return (
     <main className="stack" style={{ flex: 1, overflowX: 'clip', padding: 'clamp(32px,4.4vw,64px) var(--gx) 96px', gap: 'clamp(24px,3.2vw,44px)' }}>
       <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(48px,8.9vw,128px)', lineHeight: 1 }}>Your products</h1>
       {unlocking && <p className="note" role="status">Payment received. Unlocking your prompts…</p>}
       {buyErr && <p className="err" role="alert">{buyErr}</p>}
       <div className="shelf">
-        <div className="pk pk-live" onClick={owned ? onOpen : onBuy}>
+        <div className="pk pk-live" onClick={owned ? () => onOpen('unposed') : onBuy}>
           {owned && <span className="own">OWNED</span>}
           <div className="fan">
             <img className="fl fl0" style={{ zIndex: 10 }} src="/unposed/003.webp" alt="" />
             <img className="fl fl1" style={{ zIndex: 9 }} src="/unposed/013.webp" alt="" />
           </div>
           <div className="pk-t">Unposed</div>
-          <div className="pk-m">{count} prompts{owned ? '' : ' · ' + price}</div>
+          <div className="pk-m">{counts.unposed} prompts{owned ? '' : ' · ' + price}</div>
           <div className="pk-d">Candid, caught-mid-moment photo prompts, each with its photo.</div>
           <button type="button" className="pbtn pb-open" disabled={buying}>{owned ? 'OPEN COLLECTION' : buying ? 'OPENING CHECKOUT…' : 'BUY COLLECTION · ' + price}</button>
         </div>
-        <div className="pk pk-soon">
-          <div className="fan">
-            <div className="soon"><span className="num" style={{ fontSize: 'clamp(56px,7vw,104px)', lineHeight: 1, color: 'transparent', WebkitTextStroke: '2px #6b6b6b' }}>02</span></div>
+        {boss ? (
+          <div className="pk pk-live" onClick={() => onOpen('boss')}>
+            <span className="own">OWNED</span>
+            <div className="fan">
+              <img className="fl fl0" style={{ zIndex: 10 }} src="/boss/005.webp" alt="" />
+              <img className="fl fl1" style={{ zIndex: 9 }} src="/boss/012.webp" alt="" />
+            </div>
+            <div className="pk-t">She’s the Boss</div>
+            <div className="pk-m">{counts.boss} prompts</div>
+            <div className="pk-d">Corporate-fashion photo prompts, each with its photo.</div>
+            <button type="button" className="pbtn pb-open">OPEN COLLECTION</button>
           </div>
-          <div className="pk-t">Pack 02</div>
-          <div className="pk-m">Coming soon</div>
-          <div className="pk-d">The next drop. Hear first.</div>
-          <button type="button" className={'pbtn pb-buy' + (waiting ? ' copied' : '')} onClick={onWait}>{waiting ? "YOU'RE ON THE LIST" : 'JOIN THE WAITLIST'}</button>
-        </div>
+        ) : (
+          <div className="pk pk-soon">
+            <div className="fan">
+              <img className="fl" style={{ filter: 'grayscale(1) brightness(.55)' }} src="/boss/005.webp" alt="" />
+            </div>
+            <div className="pk-t">She’s the Boss</div>
+            <div className="pk-m">Coming soon</div>
+            <div className="pk-d">Corporate-fashion photo prompts. Hear first.</div>
+            <button type="button" className={'pbtn pb-buy' + (waiting ? ' copied' : '')} onClick={onWait}>{waiting ? "YOU'RE ON THE LIST" : 'JOIN THE WAITLIST'}</button>
+          </div>
+        )}
       </div>
     </main>
   )
 }
 
-function Gallery({ prompts, err, loading, active, filter, setFilter, copied, onCopy, onCustomize, onLibrary, menu, setMenu, chars, setActive, onNew, onEdit, tickFn }) {
+function Gallery({ product, prompts, err, loading, active, filter, setFilter, copied, onCopy, onCustomize, onLibrary, menu, setMenu, chars, setActive, onNew, onEdit, tickFn }) {
   const keys = useMemo(() => {
     const c = {}
     prompts.forEach((p) => (p.tags || []).forEach((t) => (c[t] = (c[t] || 0) + 1)))
@@ -243,12 +259,12 @@ function Gallery({ prompts, err, loading, active, filter, setFilter, copied, onC
     <main className="stack" style={{ flex: 1 }}>
       <section className="stack" style={{ padding: '20px var(--gx) 24px', gap: 12 }}>
         <button type="button" className="lnk" onClick={onLibrary} style={{ alignSelf: 'flex-start', padding: '14px 18px 14px 0', position: 'relative', zIndex: 3 }}>← YOUR PRODUCTS</button>
-        <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(52px,13.9vw,200px)', lineHeight: 0.85 }}>Unposed</h1>
+        <h1 className="disp" style={{ margin: 0, fontSize: product === 'boss' ? 'clamp(40px,8.6vw,124px)' : 'clamp(52px,13.9vw,200px)', lineHeight: 0.85 }}>{PRODUCT_TITLES[product]}</h1>
       </section>
 
       <section style={{ position: 'sticky', top: 0, zIndex: 20, background: '#000', borderTop: '1px solid #fff', borderBottom: '1px solid #2e2e2e' }}>
         <div className="eyebrow" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px 24px', padding: '10px var(--gx) 0' }}>
-          <span>FILTER BY KEYWORD</span>
+          <span>{keys.length > 1 ? 'FILTER BY KEYWORD' : ''}</span>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 24px' }}>
             <div ref={menuRef} style={{ position: 'relative', zIndex: 2 }}>
               <button className="who" onClick={() => setMenu(!menu)} aria-label="Choose which character to copy for">
@@ -269,7 +285,7 @@ function Gallery({ prompts, err, loading, active, filter, setFilter, copied, onC
             <span>SHOWING {shown.length} OF {prompts.length}</span>
           </div>
         </div>
-        <Dial keys={keys} value={filter} onPick={setFilter} onTick={tickFn} />
+        {keys.length > 1 && <Dial keys={keys} value={filter} onPick={setFilter} onTick={tickFn} />}
       </section>
 
       {loading && <p className="note" style={{ padding: '40px var(--gx)' }} role="status">Loading your prompts…</p>}
@@ -309,7 +325,7 @@ function Gallery({ prompts, err, loading, active, filter, setFilter, copied, onC
       })}
 
       <footer style={{ padding: '40px var(--gx)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, fontSize: 12, letterSpacing: '.18em', fontWeight: 700, color: '#a3a3a3' }}>
-        <span>UNPOSED · A HER.EXE PROMPT PACK</span>
+        <span>{PRODUCT_TITLES[product].toUpperCase()} · A HER.EXE PROMPT PACK</span>
         <button className="lnk" onClick={onLibrary}>← BACK TO YOUR PRODUCTS</button>
         <p style={{ margin: 0, flexBasis: '100%', maxWidth: 640, fontSize: 12, fontWeight: 400, letterSpacing: 0, lineHeight: 1.6, color: '#8a8a8a' }}>Every photo here is AI-generated. Results change from run to run, so treat each prompt as a starting point.</p>
       </footer>
@@ -393,7 +409,8 @@ function Members() {
   const [menu, setMenu] = useState(false)
   const [filter, setFilter] = useState('ALL')
   const [copied, setCopied] = useState(null)
-  const [prompts, setPrompts] = useState([])
+  const [product, setProduct] = useState('unposed')
+  const [packs, setPacks] = useState({})
   const [packState, setPackState] = useState({ loading: false, err: '' })
   const [buying, setBuying] = useState(false)
   const [buyErr, setBuyErr] = useState('')
@@ -414,7 +431,7 @@ function Members() {
     setChars(d.characters || [])
     setActiveId(d.active || null)
     setSound(d.sound !== false)
-    if (first) setScreen(d.owned.includes('unposed') && !(d.characters || []).length ? 'setup' : 'library')
+    if (first) setScreen(d.owned.length && !(d.characters || []).length ? 'setup' : 'library')
   }, [])
 
   useEffect(() => {
@@ -449,17 +466,18 @@ function Members() {
     return () => clearInterval(t)
   }, [me, apply])
 
-  // load the prompts when the gallery opens
+  // load the prompts when a gallery opens
+  const prompts = packs[product] || []
   useEffect(() => {
-    if (screen !== 'gallery' || prompts.length) return
+    if (screen !== 'gallery' || packs[product]) return
     setPackState({ loading: true, err: '' })
-    api.pack().then((r) => {
+    api.pack(product).then((r) => {
       if (r.ok) {
-        setPrompts(r.data.prompts)
+        setPacks((x) => ({ ...x, [product]: r.data.prompts }))
         setPackState({ loading: false, err: '' })
       } else setPackState({ loading: false, err: r.status === 401 ? 'Your session ended. Sign in again.' : 'Couldn’t load your prompts. Refresh and try again.' })
     })
-  }, [screen, prompts.length])
+  }, [screen, product, packs])
 
   const save = (next) => {
     const c = next.chars ?? chars
@@ -541,10 +559,15 @@ function Members() {
   const buy = () => window.location.assign('/unposed')
 
   const wait = async () => {
-    const on = !me.waitlist.includes('pack-02')
-    setMe({ ...me, waitlist: on ? [...me.waitlist, 'pack-02'] : me.waitlist.filter((x) => x !== 'pack-02') })
+    const on = !me.waitlist.includes('boss')
+    setMe({ ...me, waitlist: on ? [...me.waitlist, 'boss'] : me.waitlist.filter((x) => x !== 'boss') })
     tickFn(520, true)
-    api.waitlist('pack-02', on)
+    api.waitlist('boss', on)
+  }
+  const openPack = (id) => {
+    setProduct(id)
+    setFilter('ALL')
+    go('gallery')
   }
 
   if (me === undefined) return <div className="app" />
@@ -560,10 +583,10 @@ function Members() {
         {showNav && <Header me={me} sound={sound} onSound={() => { setSound(!sound); save({ sound: !sound }) }} onLibrary={() => go('library')} onCharacters={() => openDrawer(false)} onSignOut={signOut} />}
         {screen === 'setup' && <Setup form={form} setForm={setForm} onSave={saveChar} onSkip={() => go('library')} />}
         {screen === 'library' && (
-          <Library me={me} count={me.counts.unposed} waiting={me.waitlist.includes('pack-02')} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={() => go('gallery')} onBuy={buy} onWait={wait} />
+          <Library me={me} counts={me.counts} waiting={me.waitlist.includes('boss')} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={openPack} onBuy={buy} onWait={wait} />
         )}
         {screen === 'gallery' && (
-          <Gallery prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
+          <Gallery product={product} prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
             onCustomize={() => openDrawer(false)} onLibrary={() => go('library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
             onNew={() => openDrawer(true)} onEdit={() => openDrawer(false)} tickFn={tickFn} />
         )}

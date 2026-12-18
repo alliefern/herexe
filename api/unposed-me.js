@@ -18,7 +18,7 @@ export async function GET(request) {
     sound: member.data?.sound ?? true,
     owned: (access.data || []).map((r) => r.product_id),
     waitlist: (wait.data || []).map((r) => r.product_id),
-    counts: { unposed: packCount() },
-    prices: { unposed: PRODUCTS.unposed.cents },
+    counts: { unposed: packCount('unposed'), boss: packCount('boss') },
+    prices: { unposed: PRODUCTS.unposed.cents, boss: PRODUCTS.boss.cents },
   })
 }
