@@ -1,17 +1,16 @@
 # herexe.com
 
 The her.exe shop (Kate Francis' prompts, skills and PrettyGens setup) plus the members area
-where buyers log in, take their courses and pick up the next file.
+where buyers sign in with an email link and open their prompt pack.
 
 | Path | What it is |
 |---|---|
 | `index.html`, `src/main.jsx`, `src/Hero.jsx`, `src/content.js`, `src/style.css` | The shop homepage. `src/content.js` holds the products and copy. |
 | `src/render.jsx` | Pre-renders the homepage to static HTML at build time. |
-| `members/index.html`, `src/members/` | The members app at `/members`. |
+| `members/index.html`, `src/members/` | The UNPOSED members app at `/members`. |
 | `collab/index.html`, `src/collab/` | The After Hours: 2027 RSVP at `/collab`, plus `/collab/review` and `/collab/kit`. See [`COLLAB.md`](COLLAB.md). |
-| `api/` | Vercel functions: username login, Stripe checkout, Stripe webhook, After Hours RSVPs. |
-| `supabase/migrations/` | Database schema, access rules and functions for the members area. |
-| `content/` | Course catalogue and lesson markdown, synced to Supabase with `npm run sync-content`. |
+| `api/` | Vercel functions: members sign-in, Stripe checkout and webhook, After Hours RSVPs. |
+| `supabase/migrations/` | Database tables for the members area and After Hours. |
 | `public/` | Images, video and font licences. |
 
 ## Run it
@@ -21,8 +20,8 @@ npm install
 npm run dev
 ```
 
-The shop is at `http://localhost:5173/`, the members area at `http://localhost:5173/members/`
-(preview login: `demo` / `preview`).
+The shop is at `http://localhost:5173/`, the members area at `http://localhost:5173/members/`.
+Set `VITE_MEMBERS_PREVIEW=1` to click through it with fake data.
 
 ## Deploy
 

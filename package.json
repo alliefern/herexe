@@ -5,9 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && vite build --ssr src/render.jsx --outDir .ssr && node .ssr/render.js",
-    "preview": "vite preview",
-    "sync-content": "node scripts/sync-content.mjs",
-    "build:artifact": "vite build -c vite.artifact.config.js"
+    "preview": "vite preview"
   },
   "keywords": [],
   "author": "",

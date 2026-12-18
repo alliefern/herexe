@@ -23,7 +23,7 @@
   "redirects": [
     {
       "source": "/login",
-      "destination": "/members/login",
+      "destination": "/members",
       "permanent": false
     }
   ],
@@ -70,7 +70,11 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://player.vimeo.com https://www.youtube-nocookie.com https://player.mux.com https://iframe.mediadelivery.net; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'none'; font-src 'self'; connect-src 'self'; frame-src https://checkout.stripe.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     },
