@@ -1,15 +1,15 @@
-// Sales page: SHOW ME THE PROMPTS! opens Stripe's embedded checkout right here in the panel.
-// No JS? The button falls back to /members.
+// UNPOSED sales page: three screens in the right-hand panel. 1) the pack, 2) the add-on offer, 3) Stripe's embedded checkout.
+// No JS? The main button falls back to /members.
 const $ = (id) => document.getElementById(id)
-const btn = $('buy'), msg = $('msg'), panel = document.querySelector('.panel')
-const say = (t) => { msg.textContent = t; msg.hidden = !t }
+const panel = document.querySelector('.panel')
+const say = (t) => { const m = $('msg'); m.textContent = t; m.hidden = !t }
 const money = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0)
+const params = new URLSearchParams(location.search)
+const preview = params.has('preview') // shows the offer screen even while the add-on isn't for sale
 
-if (new URLSearchParams(location.search).get('bought') === '1') $('done').hidden = false
+if (params.get('bought') === '1') $('done').hidden = false
 
-let cfg = null // { publishableKey, addons }
-let stripe = null
-let checkout = null
+let cfg = null, stripe = null, checkout = null, step = 'info'
 const picked = new Set()
 
 const loadConfig = async () => {
@@ -18,7 +18,6 @@ const loadConfig = async () => {
   cfg = await r.json()
   return cfg
 }
-
 const waitForStripe = () =>
   new Promise((res, rej) => {
     let n = 0
@@ -28,56 +27,45 @@ const waitForStripe = () =>
     }, 100)
   })
 
-// "Add to this sale" row(s) come from the server; the Coming soon placeholder stays until one exists.
-loadConfig().then((c) => {
-  if (!c.addons.length) return
-  const list = $('addon-list')
-  list.innerHTML = ''
-  for (const a of c.addons) {
-    const row = document.createElement('label')
-    row.className = 'add'
-    const top = document.createElement('div'); top.className = 'add-top'
-    const box = document.createElement('input')
-    box.type = 'checkbox'
-    box.addEventListener('change', () => {
-      box.checked ? picked.add(a.id) : picked.delete(a.id)
-      if (checkout) openCheckout() // rebuild the session with the new total
-    })
-    const name = document.createElement('span'); name.className = 'add-name'; name.textContent = 'Add ' + a.title + ' to this sale'
-    const note = document.createElement('span'); note.className = 'add-note'; note.textContent = '+' + money(a.cents)
-    top.append(box, name, note)
-    row.append(top)
-    if (a.blurb) { const b = document.createElement('p'); b.className = 'add-blurb'; b.textContent = a.blurb; row.append(b) }
-    if (a.images && a.images.length) {
-      const strip = document.createElement('div'); strip.className = 'add-imgs'
-      for (const src of a.images.slice(0, 3)) {
-        const im = document.createElement('img'); im.src = src; im.alt = ''; im.loading = 'lazy'; im.width = 300; im.height = 400
-        strip.append(im)
-      }
-      row.append(strip)
-    }
-    list.append(row)
-  }
-}).catch(() => {})
+const show = (name) => {
+  step = name
+  for (const el of document.querySelectorAll('.step')) el.hidden = el.dataset.step !== name
+  panel.classList.toggle('paying', name === 'checkout')
+  panel.scrollTo({ top: 0 })
+}
+const killCheckout = () => { if (checkout) { try { checkout.destroy() } catch {} checkout = null } }
 
-const closeCheckout = () => {
-  if (checkout) { try { checkout.destroy() } catch {} checkout = null }
-  $('co').hidden = true
-  $('buy-box').hidden = false
-  panel.classList.remove('paying')
+const offered = () => (cfg ? cfg.addons.find((a) => a.live || preview) : null)
+
+// fill the offer screen from the server's numbers
+const fillOffer = (a) => {
+  $('offer-title').textContent = a.title
+  $('offer-blurb').textContent = a.blurb || ''
+  $('offer-now').textContent = money(a.cents)
+  $('offer-was').textContent = a.regularCents ? money(a.regularCents) : ''
+  $('offer-was').hidden = !a.regularCents
+  $('add-yes').textContent = 'ADD ' + a.title + ' FOR ONLY ' + money(a.cents)
+  if (a.images && a.images.length) {
+    const box = $('offer-imgs'); box.innerHTML = ''
+    for (const src of a.images.slice(0, 3)) {
+      const im = document.createElement('img'); im.src = src; im.alt = ''; im.width = 300; im.height = 400
+      box.append(im)
+    }
+  }
+  const note = $('offer-note')
+  note.hidden = a.live
+  note.textContent = a.live ? '' : 'Preview only. This add-on isn’t for sale yet.'
 }
 
 async function openCheckout() {
-  say('')
   const c = await loadConfig()
   if (!c.publishableKey) throw new Error('Checkout isn’t switched on yet. Check back soon.')
   const S = await waitForStripe()
   stripe = stripe || S(c.publishableKey)
-  if (checkout) { try { checkout.destroy() } catch {} checkout = null }
-  $('buy-box').hidden = true
-  $('co').hidden = false
-  panel.classList.add('paying')
-  panel.scrollTo({ top: 0 })
+  killCheckout()
+  const add = c.addons.find((a) => picked.has(a.id))
+  $('summary').textContent = 'UNPOSED $9' + (add ? ' + ' + add.title + ' ' + money(add.cents) : '')
+  show('checkout')
   const fetchClientSecret = async () => {
     const r = await fetch('/api/unposed-checkout', {
       method: 'POST',
@@ -93,20 +81,44 @@ async function openCheckout() {
   checkout.mount('#checkout')
 }
 
-btn.addEventListener('click', async (e) => {
+const fail = (err) => {
+  killCheckout()
+  show('info')
+  if (err.message !== 'owned') say(err.message && err.message !== 'stripe.js' ? err.message : 'Checkout didn’t open. Try again in a sec.')
+}
+
+// 1 -> 2 (or straight to 3 when there's nothing to offer)
+const buy = $('buy')
+buy.addEventListener('click', async (e) => {
   e.preventDefault()
-  if (btn.getAttribute('aria-busy') === 'true') return
-  btn.setAttribute('aria-busy', 'true')
-  const label = btn.textContent
-  btn.textContent = 'OPENING CHECKOUT…'
+  if (buy.getAttribute('aria-busy') === 'true') return
+  buy.setAttribute('aria-busy', 'true')
+  const label = buy.textContent
+  buy.textContent = 'ONE SEC…'
+  say('')
+  picked.clear()
   try {
-    await openCheckout()
-  } catch (err) {
-    closeCheckout()
-    if (err.message !== 'owned') say(err.message && err.message !== 'stripe.js' ? err.message : 'Checkout didn’t open. Try again in a sec.')
-  }
-  btn.removeAttribute('aria-busy')
-  btn.textContent = label
+    await loadConfig()
+    const a = offered()
+    if (a) { fillOffer(a); show('offer') } else await openCheckout()
+  } catch (err) { fail(err) }
+  buy.removeAttribute('aria-busy')
+  buy.textContent = label
 })
 
-$('back').addEventListener('click', closeCheckout)
+// 2 -> 3
+$('add-yes').addEventListener('click', async (e) => {
+  e.preventDefault()
+  const a = offered()
+  if (!a || !a.live) return // preview only
+  picked.add(a.id)
+  try { await openCheckout() } catch (err) { fail(err) }
+})
+$('add-no').addEventListener('click', async () => {
+  picked.clear()
+  try { await openCheckout() } catch (err) { fail(err) }
+})
+
+$('back').addEventListener('click', () => { killCheckout(); show(offered() ? 'offer' : 'info') })
+
+if (preview) loadConfig().then(() => { const a = offered(); if (a) { fillOffer(a); show('offer') } }).catch(() => {})
