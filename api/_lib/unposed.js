@@ -10,6 +10,9 @@ export { db }
 export const PRODUCTS = {
   unposed: { id: 'unposed', title: 'UNPOSED', cents: 900, currency: 'usd', blurb: '59 photo prompts, each with its photo.' },
 }
+// Optional "add to this sale" items shown on /unposed. Empty until Allie picks one, then the row goes live.
+// Example: pack2: { id: 'pack2', title: 'Pack 02', cents: 700, currency: 'usd', blurb: 'Early access to Pack 02.' }
+export const ADDONS = {}
 export const COOKIE = 'unposed_session'
 const SESSION_DAYS = 30
 const LINK_MINUTES = 30

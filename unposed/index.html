@@ -12,6 +12,7 @@
     <link rel="icon" type="image/png" href="/members/icon-32.png" />
     <link rel="preload" href="/members/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/unposed/unposed.css" />
+    <script src="https://js.stripe.com/endive/stripe.js" async></script>
   </head>
   <body>
     <div class="split">
@@ -89,19 +90,26 @@
           <h1><span class="disp">UNPOSED:</span> <span class="disp pop">The Candid Prompt Collection</span> <span class="from">from Her.exe</span></h1>
           <p class="lede">59 image prompts. Every one comes with the photo it made.</p>
 
-          <div class="addons" aria-label="Add-ons">
-            <p class="eyebrow">ADD TO YOUR ORDER</p>
-            <label class="add soon">
-              <input type="checkbox" disabled />
-              <span class="add-name">Pack 02</span>
-              <span class="add-note">Coming soon</span>
-            </label>
+          <div class="addons" id="addons" aria-label="Add-ons">
+            <p class="eyebrow">ADD TO THIS SALE</p>
+            <div id="addon-list">
+              <label class="add soon">
+                <input type="checkbox" disabled />
+                <span class="add-name">Pack 02</span>
+                <span class="add-note">Coming soon</span>
+              </label>
+            </div>
           </div>
 
-          <div class="buy">
+          <div class="buy" id="buy-box">
             <a class="cta" id="buy" href="/members">SHOW ME THE PROMPTS!</a>
             <p class="msg" id="msg" role="alert" hidden></p>
             <p class="price"><span class="disp">$9</span> once. Yours to keep.</p>
+          </div>
+
+          <div class="co" id="co" hidden>
+            <button class="back" id="back" type="button">&larr; BACK</button>
+            <div id="checkout"></div>
           </div>
         </main>
       </aside>
