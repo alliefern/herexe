@@ -1,78 +1,57 @@
-# her.exe members area
+# her.exe members area (UNPOSED)
 
-Login, profiles, password reset, owned and locked courses, lesson player, progress,
-streaks, badges and one-tap purchasing for herexe.com. Same stack and brand as the
-live site: Vite, React 19, GSAP + ScrollTrigger, Instrument Serif / Silkscreen / DM Sans.
+Lives at **herexe.com/members**. One product today: **UNPOSED**, 59 photo prompts, $9.
+There is no password. Buyers sign in with an email link.
 
-Lives at **herexe.com/members**. Runs in **preview mode** (fake data in the browser,
-fake checkout) until Supabase keys are set, so you can click through it now.
+## How it works
 
-```
-npm install
-npm run dev          # http://localhost:5173/members   (sign in: demo / preview)
-```
+1. **Buy.** Stripe Checkout (from the members area) or a Stripe Payment Link. The Stripe webhook
+   (`api/stripe-webhook.js`) records the purchase against the buyer's email in `unposed_access`
+   and emails them a sign-in link. Subject line starts with `PROMPT PACK ACCESS`.
+2. **Sign in.** `/members` asks for an email. `api/unposed-login.js` emails a one-time link
+   (30 minutes, single use, throttled). The token rides in the URL fragment so mail scanners
+   can't burn it. `/members/verify` swaps it for a signed, HttpOnly, 30-day cookie.
+3. **Read.** `api/unposed-pack.js` returns the prompt text only to a signed-in email that owns the pack.
 
-## What's where
+Anyone can sign in; owning nothing lands them on a library with a Buy button. Sign-in never
+reveals whether an email has bought.
+
+## Where things live
 
 | Path | What |
 |---|---|
-| `members/index.html`, `src/members/` | The app. Separate Vite entry, so the shop homepage is untouched |
-| `api/` | Vercel functions: username login, Stripe checkout, Stripe webhook |
-| `supabase/migrations/001_members.sql` | Tables, access rules, sign-up trigger |
-| `content/` | Products + lessons as JSON/markdown. `npm run sync-content` pushes to Supabase |
-| `vercel.json` | The live site's config + `/members` routing + a members-only security policy |
-| `vite.artifact.config.js` | Builds the shareable click-through preview |
+| `src/members/` | The app (React). Separate Vite entry at `members/index.html`. |
+| `api/unposed-*.js`, `api/_lib/unposed.js` | Sign-in, session, pack, profile, waitlist, checkout. |
+| `api/stripe-webhook.js` | Grants access after payment and sends the welcome email. |
+| `api/_data/unposed.enc.js` | The prompt text, AES-256-GCM encrypted. This repo is public, so the readable prompts are never committed. |
+| `public/unposed/NNN.webp` | The photos. Public files (they're marketing). File number = prompt number. |
+| `supabase/migrations/007_unposed.sql` | Tables in the shared **myiprefinery** project, all prefixed `unposed_`, RLS on, no public policies. |
+| `scripts/encrypt-unposed.mjs` | Re-encrypts the prompts after any edit. |
 
-## How access works (the important bit)
+## Changing the prompts
 
-- Course titles, prices and lesson names are public, so locked files can be shown and sold.
-- Lesson bodies, videos and downloads sit in `lesson_content`, readable **only** by members
-  who own the file (or for lessons marked `preview`). Enforced in the database, not the UI,
-  so nobody can pull paid content out of the page code.
-- Only the Stripe webhook (server, service key) can grant ownership.
-- Usernames resolve to emails on the server only. Wrong username and wrong password
-  return the same message.
+Keep the readable `prompts.json` on your computer (items: `n`, `title`, `vibe`, `tags`, `image`, `prompt`), then:
 
-## Preview mode vs live mode
+```bash
+UNPOSED_DATA_KEY="<the same key that's in Vercel>" node scripts/encrypt-unposed.mjs prompts.json
+```
 
-With no Supabase variables set, `/members` runs in **preview mode**: sample data saved in the
-visitor's own browser, a "PREVIEW MODE" badge on every screen, and "Install" unlocks instantly
-with no card and no charge (the sheet says so). That's what's on herexe.com until the
-checklist below is done. Add `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` in Vercel and
-redeploy, and the same pages switch to real accounts, real purchases and real lessons.
+Commit the new `api/_data/unposed.enc.js`. Photos go in `public/unposed/` named by prompt number (`021.webp`).
+Filter keywords come from each item's `tags`; the filter shows tags used 3 or more times.
 
 ## Launch checklist
 
-**Supabase**
-1. Create a project. SQL editor → run `supabase/migrations/001_members.sql`.
-2. Auth → Providers → Email: on. Minimum password length **8**. Confirm email: on.
-3. Auth → URL configuration: Site URL `https://herexe.com`, add redirect
-   `https://herexe.com/members/**`.
-4. Auth → Emails: restyle the confirm and reset templates in the brand voice.
-5. Auth → SMTP: plug in Resend (or similar) so emails come from herexe.com, not Supabase.
+Vercel env vars (Production): `UNPOSED_DATA_KEY`, `UNPOSED_SESSION_SECRET`, `UNPOSED_EMAIL_FROM`,
+`RESEND_API_KEY`, `COLLAB_SUPABASE_URL`, `COLLAB_SUPABASE_SERVICE_KEY`, `STRIPE_SECRET_KEY`,
+`STRIPE_WEBHOOK_SECRET`, `SITE_URL`. See `.env.example`.
 
-**Stripe**
-1. One Product + Price per file. Put each `price_...` in `content/catalog.json`.
-2. Upgrade credit (pack → course): make a $19-off coupon, put its id in `upgrade_coupon`.
-   It's only applied when the buyer really owns the pack.
-3. Webhook → `https://herexe.com/api/stripe-webhook`, events `checkout.session.completed` and
-   `checkout.session.async_payment_succeeded`. Copy the signing secret.
-4. Using Payment Links on the public site too? Add metadata `product_id=<id>` to each link.
-   Buyers without an account get the file the moment they sign up with that email.
+Stripe: add a webhook endpoint `https://herexe.com/api/stripe-webhook` for `checkout.session.completed`
+and `checkout.session.async_payment_succeeded`. If you sell through a Payment Link, set metadata
+`product_id` = `unposed` on the link, or the webhook will ignore the payment.
 
-**Vercel** → add every variable in `.env.example`, then deploy.
+## Ethics notes
 
-**Content** → write lessons in `content/lessons/<id>/` (see `content/README.md`), then
-`SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... npm run sync-content`.
-Set the three launch products to `"status": "live"`, everything else `soon` with a real
-`release_at`, or `draft`.
-
-## Things on purpose
-
-- **No fake urgency.** "Dropping soon" shows real release dates you set. No invented countdowns,
-  no "only 3 left", no made-up "people also bought".
-- **Auto-play next lesson** only kicks in after someone marks a lesson complete, and always has
-  a "Stay here" button.
-- **Upgrade credit** is only shown when it's actually true for that member.
-- Every page footer says Kate is an AI character.
-- Respects reduced-motion settings: all GSAP animation switches off.
+- Price and what's included are stated before checkout. The email says what it is in the first words of the subject.
+- Sign-in emails are only sent when asked for, throttled, and say plainly to ignore them if unrequested.
+- We store the email, purchase record and the characters a member saves. Nothing else.
+- Legal pages (terms, refunds, privacy) still to be added.

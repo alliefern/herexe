@@ -1,0 +1,38 @@
+// Thin client for the /api/unposed-* functions. With VITE_MEMBERS_PREVIEW=1 it runs on fake data instead
+// (for design review on a preview build that has no backend keys). Never set that on production.
+const DEMO = import.meta.env.VITE_MEMBERS_PREVIEW === '1'
+
+async function call(path, body) {
+  try {
+    const res = await fetch(path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      credentials: 'same-origin',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    const data = await res.json().catch(() => ({}))
+    return { ok: res.ok, status: res.status, data }
+  } catch {
+    return { ok: false, status: 0, data: { error: 'No connection. Check your internet and try again.' } }
+  }
+}
+
+const demo = {
+  me: { email: 'demo@example.com', characters: [], active: null, sound: true, owned: ['unposed'], waitlist: [], counts: { unposed: 6 }, prices: { unposed: 900 } },
+  prompts: [3, 7, 13, 17, 19, 20].map((n, i) => ({
+    n, title: ['GIVE ME A SECOND', 'DEMO TWO', 'DEMO THREE', 'DEMO FOUR', 'DEMO FIVE', 'DEMO SIX'][i],
+    vibe: 'Demo text, not a real prompt.', tags: i % 2 ? ['NIGHT', 'HEELS'] : ['HEELS', 'OUTDOORS'], image: `unposed/${String(n).padStart(3, '0')}.webp`,
+    prompt: 'Create a photorealistic vertical 4:5 photograph of an adult woman. Use Image 1 as her sole identity reference. Preserve her facial features. This is placeholder text for design review only.\n\nAspect ratio: 4:5 portrait.',
+  })),
+}
+
+export const api = {
+  me: () => (DEMO ? Promise.resolve({ ok: true, status: 200, data: demo.me }) : call('/api/unposed-me')),
+  pack: () => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { prompts: demo.prompts } }) : call('/api/unposed-pack?id=unposed')),
+  login: (email) => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { ok: true } }) : call('/api/unposed-login', { email })),
+  verify: (token) => call('/api/unposed-verify', { token }),
+  logout: () => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-logout', {})),
+  profile: (p) => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-profile', p)),
+  waitlist: (productId, on) => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-waitlist', { productId, on })),
+  checkout: (productId) => call('/api/unposed-checkout', { productId }),
+}

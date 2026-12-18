@@ -1,0 +1,4 @@
+Fonts self-hosted for the her.exe members area (public/members/fonts):
+- Bebas Neue, by Ryoichi Tsunekawa / Dharma Type, SIL Open Font License 1.1
+- Bodoni Moda, by Owen Earl, SIL Open Font License 1.1
+- DM Sans, by The DM Sans Project Authors, SIL Open Font License 1.1 (full text in dm-sans.txt)

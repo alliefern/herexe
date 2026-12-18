@@ -1,17 +1,16 @@
-// POST /api/stripe-webhook — Stripe calls this after a successful payment.
-// Grants the file (plus anything it includes) to the member. Works for:
-//   • checkouts started inside the members area (client_reference_id = user id)
-//   • Stripe Payment Links on the public site (matched by email; held as pending
-//     until they create an account, then claimed automatically by the sign-up trigger)
-// Payment Links need metadata product_id=<id> set on the link in Stripe.
-import { admin, stripe, json } from './_lib/clients.js'
+// POST /api/stripe-webhook — Stripe calls this after a payment. Grants the pack to the email that paid
+// and emails them a sign-in link (the safety net if they miss the thank-you redirect).
+// Works for checkouts started in the members area and for Stripe Payment Links on the public site:
+// a Payment Link needs metadata product_id=unposed set on the link in Stripe.
+import { stripe, json } from './_lib/clients.js'
+import { db, PRODUCTS, normEmail, makeLoginLink, sendWelcomeEmail } from './_lib/unposed.js'
 
 export async function POST(request) {
   const raw = await request.text()
   let event
   try {
     event = await stripe().webhooks.constructEventAsync(raw, request.headers.get('stripe-signature'), process.env.STRIPE_WEBHOOK_SECRET)
-  } catch (e) {
+  } catch {
     return json({ error: 'Bad signature' }, 400)
   }
 
@@ -21,30 +20,24 @@ export async function POST(request) {
   const s = event.data.object
   if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return json({ received: true })
 
-  const productId = s.metadata?.product_id
-  if (!productId) return json({ error: 'No product_id in session metadata' }, 400)
+  const product = PRODUCTS[s.metadata?.product_id]
+  if (!product) return json({ received: true, ignored: 'unknown product' }) // not ours (or no metadata): nothing to grant
+  const email = normEmail(s.customer_details?.email || s.customer_email || s.metadata?.email)
+  if (!email) return json({ error: 'No email on the session' }, 400)
 
-  const db = admin()
-  const { data: product } = await db.from('products').select('id, includes').eq('id', productId).single()
-  if (!product) return json({ error: 'Unknown product ' + productId }, 400)
-  const ids = [product.id, ...(product.includes || [])]
+  const { data, error } = await db()
+    .from('unposed_access')
+    .upsert({ email, product_id: product.id, source: 'stripe', reference: s.id }, { onConflict: 'email,product_id', ignoreDuplicates: true })
+    .select('email')
+  if (error) return json({ error: error.message }, 500) // Stripe retries
 
-  const email = (s.customer_details?.email || s.customer_email || '').toLowerCase()
-  let userId = s.client_reference_id || s.metadata?.user_id || null
-  if (!userId && email) {
-    // find an existing member with this email
-    const { data } = await db.rpc('user_id_for_email', { p_email: email })
-    userId = data || null
-  }
-
-  if (userId) {
-    const rows = ids.map((product_id) => ({ user_id: userId, product_id, source: 'stripe', reference: s.id }))
-    const { error } = await db.from('entitlements').upsert(rows, { onConflict: 'user_id,product_id', ignoreDuplicates: true })
-    if (error) return json({ error: error.message }, 500) // Stripe retries
-  } else if (email) {
-    const rows = ids.map((product_id) => ({ email, product_id, reference: s.id }))
-    const { error } = await db.from('pending_entitlements').upsert(rows, { onConflict: 'email,product_id', ignoreDuplicates: true })
-    if (error) return json({ error: error.message }, 500)
+  // Only email when this is a brand-new grant, so retries and duplicate events never double-send.
+  if (data?.length) {
+    try {
+      await sendWelcomeEmail(email, await makeLoginLink(email), product.title)
+    } catch {
+      /* access is granted; they can always request a link from /members */
+    }
   }
   return json({ received: true })
 }

@@ -1,168 +1,592 @@
-import React, { useEffect, useRef } from 'react'
-import { RouterProvider, useRouter, Link } from './router'
-import { StoreProvider, useStore } from './store'
-import { makeTransition } from './motion'
-import { Wordmark, Icon, Avatar, PurchaseSheet, Toasts } from './ui'
-import Auth from './pages/Auth'
-import Home from './pages/Home'
-import Files from './pages/Files'
-import Course from './pages/Course'
-import Lesson from './pages/Lesson'
-import Profile from './pages/Profile'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { api } from './api.js'
+import { tick as beep } from './sound.js'
+import Dial from './Dial.jsx'
 
-const PUBLIC = new Set(['login', 'signup', 'forgot', 'reset'])
-
-export default function App({ backend }) {
-  const wipe = useRef(null)
-  return (
-    <StoreProvider backend={backend}>
-      <RouterProvider onBeforeNavigate={makeTransition(wipe)}>
-        <Shell />
-        <div className="wipe" ref={wipe} aria-hidden="true">
-          <span className="wipe-label">LOADING_<i /></span>
-        </div>
-      </RouterProvider>
-    </StoreProvider>
-  )
-}
-
-function Shell() {
-  const s = useStore()
-  const r = useRouter()
-  const isPublic = PUBLIC.has(r.name)
-
-  // Guard: bounce signed-out visitors to sign in (and back after), signed-in ones away from auth
-  useEffect(() => {
-    if (!s.ready) return
-    if (s.recovery && r.name !== 'reset') return r.navigate('/members/reset', { replace: true, instant: true })
-    if (!s.session && !isPublic)
-      r.navigate('/members/login?next=' + encodeURIComponent(r.here), { replace: true, instant: true })
-    if (s.session && (r.name === 'login' || r.name === 'signup'))
-      r.navigate((r.search.get('next') || '').startsWith('/members') ? r.search.get('next') : '/members', { replace: true, instant: true })
-  }, [s.ready, s.session, s.recovery, r.name])
-
-  // Back from Stripe: /members?installed=course
-  useEffect(() => {
-    const id = r.search.get('installed')
-    if (!id || !s.session) return
-    s.refresh().then(() => {
-      s.toast('Payment received. Your file is unlocked.', 'lime')
-      r.navigate(r.here.split('?')[0], { replace: true, instant: true })
-    })
-  }, [s.session])
-
-  useEffect(() => {
-    const titles = { login: 'Sign in', signup: 'Join', forgot: 'Reset password', reset: 'New password', files: 'All files', profile: 'Profile' }
-    document.title = (titles[r.name] ? titles[r.name] + ' · ' : '') + 'her.exe members'
-  }, [r.name])
-
-  if (!s.ready) return <BootScreen />
-  if (isPublic) return (<><Auth mode={r.name} /><Toasts /></>)
-  if (!s.session || !s.profile) return <BootScreen />
-
-  const page = {
-    home: <Home />,
-    files: <Files />,
-    profile: <Profile />,
-    file: <Course id={r.params[0]} key={r.params[0]} />,
-    lesson: <Lesson productId={r.params[0]} lessonId={r.params[1]} key={r.params.join('/')} />,
-  }[r.name] || <Home />
-
-  return (
-    <div className={'app route-' + r.name}>
-      <a href="#main" className="skip">Skip to content</a>
-      {r.name !== 'lesson' && <Header />}
-      <div id="main" inert={s.sheet ? true : undefined}>{page}</div>
-      {r.name !== 'lesson' && <TabBar />}
-      {s.backend.mode === 'preview' && <PreviewBadge />}
-      <PurchaseSheet />
-      <Toasts />
-    </div>
-  )
-}
-
-function BootScreen() {
-  return (
-    <div className="boot-screen" role="status">
-      <Wordmark />
-      <span className="boot-bar"><i /></span>
-      <span className="sr-only">Loading your files</span>
-    </div>
-  )
-}
-
-const nav = [
-  { to: '/members', name: 'home', label: 'My files', icon: 'folder' },
-  { to: '/members/files', name: 'files', label: 'All files', icon: 'grid' },
-  { to: '/members/profile', name: 'profile', label: 'Profile', icon: 'user' },
+const BLANK = { name: '', traits: '', hair: '', eyes: '', unique: '' }
+const FIELDS = [
+  { key: 'name', q: "What's your character called?", hint: 'To tell them apart.', ph: 'e.g. Maya', half: true },
+  { key: 'hair', q: "What's their hair color?", hint: 'Add length or cut too.', ph: 'e.g. Long wavy silver', half: true },
+  { key: 'eyes', q: "What's their eye color?", hint: 'Keep it simple.', ph: 'e.g. Hazel-green', half: true },
+  { key: 'traits', q: 'What are some defining characteristics of your character?', hint: 'Face, build, vibe.', ph: 'Tall, strong brows, dry sense of humor', multi: true },
+  { key: 'unique', q: 'Do they have anything unique about them that has to be maintained?', hint: 'Freckles, a scar, a tattoo. Anything that must stay the same.', ph: 'Light freckles across the nose, a small beauty mark above the lip', multi: true },
 ]
+const PRICE = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0)
+const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID().slice(0, 12) : Date.now().toString(36))
 
-function Header() {
-  const s = useStore()
-  const r = useRouter()
+// ── character text, written into the prompt ──────────────────────────────────────────
+const clean = (s) => String(s || '').trim().replace(/[\s.,;:]+$/, '')
+function charText(c) {
+  const head = [clean(c.name), clean(c.traits)].filter(Boolean).join(': ')
+  const look = [clean(c.hair) ? clean(c.hair) + ' hair' : '', clean(c.eyes) ? clean(c.eyes) + ' eyes' : ''].filter(Boolean).join(', ')
+  const keep = clean(c.unique) ? 'Keep exactly the same in every shot: ' + clean(c.unique) : ''
+  const out = [head, look, keep].filter(Boolean).join('. ')
+  return out ? out + '.' : ''
+}
+// The real prompts say "Use Image 1 as her sole identity reference…". The character notes go in right after
+// the sentence that mentions Image 1, so the reference photo still leads and the notes add to it.
+function segments(prompt, note) {
+  if (!note) return [{ t: prompt, cls: '' }]
+  const i = prompt.indexOf('Image 1')
+  let cut = i < 0 ? prompt.search(/[.!?](\s|$)/) : prompt.slice(i).search(/[.!?](\s|$)/) + i
+  cut = cut < 0 ? prompt.length : cut + 1
+  const mid = ' Character notes: ' + note
+  return [
+    { t: prompt.slice(0, cut), cls: '' },
+    { t: mid, cls: 'hl' },
+    { t: prompt.slice(cut), cls: '' },
+  ]
+}
+
+// ── small pieces ─────────────────────────────────────────────────────────────────────
+const Mark = ({ size = 30 }) => (
+  <span className="mark" style={{ fontSize: size }}>her.exe</span>
+)
+const NavIcon = ({ d, children }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">{children || <path pathLength="1" d={d} />}</svg>
+)
+
+function Header({ me, sound, onSound, onLibrary, onCharacters, onSignOut }) {
   return (
-    <header className="hdr">
-      <div className="hdr-in">
-        <Link to="/members" className="hdr-brand" aria-label="her.exe members home">
-          <Wordmark small />
-          <span className="hdr-tag">MEMBERS</span>
-        </Link>
-        <nav className="hdr-nav" aria-label="Members">
-          {nav.map((n) => (
-            <Link key={n.name} to={n.to} className={r.name === n.name ? 'on' : ''} aria-current={r.name === n.name ? 'page' : undefined}>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="hdr-right">
-          {s.streak > 0 && (
-            <span className="streak" title={`${s.streak}-day streak`}>
-              <Icon name="flame" /> {s.streak}
-            </span>
-          )}
-          <Link to="/members/profile" className="hdr-me" aria-label="Your profile">
-            <Avatar profile={s.profile} size={36} />
-          </Link>
-        </div>
+    <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px 32px', padding: '14px var(--gx)', borderBottom: '1px solid #2e2e2e' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
+        <Mark />
+        <span className="eyebrow">MEMBERS AREA</span>
       </div>
+      <nav style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 38px' }}>
+        <button className="lnk nv" onClick={onLibrary}>
+          <NavIcon d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z" />
+          <span className="tx">MY PRODUCTS</span>
+        </button>
+        {me.owned.includes('unposed') && (
+          <button className="lnk nv" onClick={onCharacters}>
+            <NavIcon d="M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+            <span className="tx">CHARACTERS</span>
+          </button>
+        )}
+        <button className={'lnk nv snd ' + (sound ? 'on' : 'off')} onClick={onSound} aria-label="Toggle click sounds" title="Click sounds">
+          <NavIcon>
+            <path pathLength="1" d="M4 9v6h4l5 4V5L8 9H4z" />
+            <path className="waves" pathLength="1" d="M16.5 8.5a5 5 0 0 1 0 7" />
+            <path className="waves" pathLength="1" d="M19 6a8.5 8.5 0 0 1 0 12" />
+            <path className="mute" pathLength="1" d="M17 9l5 6" />
+            <path className="mute" pathLength="1" d="M22 9l-5 6" />
+          </NavIcon>
+        </button>
+        <span style={{ fontSize: 13, color: '#a3a3a3' }}>{me.email}</span>
+        <button className="lnk nv" onClick={onSignOut}>
+          <NavIcon d="M10 4H5v16h5 M14 8l4 4-4 4 M18 12H9" />
+          <span className="tx">SIGN OUT</span>
+        </button>
+      </nav>
     </header>
   )
 }
 
-function TabBar() {
-  const r = useRouter()
+function CharFields({ form, setForm }) {
   return (
-    <nav className="tabbar" aria-label="Members">
-      {nav.map((n) => (
-        <Link key={n.name} to={n.to} className={r.name === n.name ? 'on' : ''} aria-current={r.name === n.name ? 'page' : undefined}>
-          <Icon name={n.icon} />
-          <span>{n.label}</span>
-        </Link>
+    <div className="flds">
+      {FIELDS.map((f) => (
+        <div key={f.key} className="fcell" style={{ gridColumn: f.half ? 'auto' : '1 / -1' }}>
+          <span className="fq">{f.q}</span>
+          <span className="fh">{f.hint}</span>
+          {f.multi ? (
+            <textarea className="fld sbar" rows={2} aria-label={f.q} placeholder={f.ph} value={form[f.key] || ''} maxLength={300} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
+          ) : (
+            <input className="fld" aria-label={f.q} placeholder={f.ph} value={form[f.key] || ''} maxLength={120} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
+          )}
+        </div>
       ))}
-    </nav>
+    </div>
   )
 }
 
-function PreviewBadge() {
-  const s = useStore()
-  const r = useRouter()
-  const [armed, setArmed] = React.useState(false)
-  useEffect(() => {
-    if (!armed) return
-    const t = setTimeout(() => setArmed(false), 3500)
-    return () => clearTimeout(t)
-  }, [armed])
+// ── screens ──────────────────────────────────────────────────────────────────────────
+function Login({ email, setEmail, busy, err, onSend }) {
   return (
-    <button
-      className={'preview-badge' + (armed ? ' armed' : '')}
-      onClick={async () => {
-        if (!armed) return setArmed(true)
-        s.backend.reset()
-        await s.backend.signOut()
-        r.navigate('/members/login', { replace: true, instant: true })
-      }}
-    >
-      {armed ? 'TAP AGAIN TO WIPE THE PREVIEW' : <>PREVIEW MODE · <u>reset</u></>}
-    </button>
+    <main className="fit fit-row" style={{ display: 'flex', flex: 1 }}>
+      <section className="stack" style={{ flex: '1 1 56%', minWidth: 0, minHeight: 0, padding: 'clamp(18px,3.4vh,44px) var(--gx)', justifyContent: 'space-between', gap: 'clamp(10px,2vh,24px)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Mark />
+          <span className="eyebrow">MEMBERS AREA</span>
+        </div>
+        <div className="stack" style={{ gap: 'clamp(14px,2.6vh,28px)' }}>
+          <h1 className="disp lg-h">Let <span className="ital pop">yourself</span> in.</h1>
+          <p className="note" style={{ maxWidth: 440 }}>Pop in the email you bought with. We'll send a one-time link. No password to forget.</p>
+          <form onSubmit={onSend} className="stack" style={{ gap: 12, maxWidth: 480 }}>
+            <label htmlFor="em" className="eyebrow">YOUR EMAIL</label>
+            <input id="em" type="email" autoComplete="email" required placeholder="the email you bought with" value={email} onChange={(e) => setEmail(e.target.value)}
+              style={{ background: 'transparent', border: 0, borderBottom: '2px solid #fff', color: '#fff', fontSize: 20, padding: '8px 0', width: '100%', outline: 'none' }} />
+            {err && <p className="err" role="alert">{err}</p>}
+            <button type="submit" disabled={busy} className="solid" style={{ alignSelf: 'flex-start', padding: '16px 28px', fontSize: 13 }}>{busy ? 'SENDING…' : 'SEND ME THE LINK →'}</button>
+          </form>
+        </div>
+        <p style={{ margin: 0, fontSize: 12, color: '#a3a3a3' }}>The link lasts 30 minutes. Can't see it? Check spam. It's shy. New here? Use any email and you can buy UNPOSED once you're in.</p>
+      </section>
+      <section className="lg-img">
+        <img className="cover" style={{ objectPosition: '50% 30%' }} src="/unposed/hero-login.webp" alt="" />
+        <span className="tagc">HEREXE.COM/MEMBERS</span>
+      </section>
+    </main>
   )
+}
+
+function Sent({ email, onBack }) {
+  return (
+    <main className="fit stack" style={{ flex: 1, padding: 'clamp(18px,4vh,56px) var(--gx)', alignItems: 'flex-start', justifyContent: 'center', gap: 'clamp(12px,2.4vh,26px)' }}>
+      <Mark />
+      <span className="eyebrow">LINK SENT</span>
+      <h1 className="disp sn-h">Check <span className="ital pop">your</span> inbox.</h1>
+      <p className="note">We sent a sign-in link to {email}. Tap it and you're straight in. Look for the subject line that starts with PROMPT PACK ACCESS.</p>
+      <button className="lnk" onClick={onBack}>USE A DIFFERENT EMAIL</button>
+    </main>
+  )
+}
+
+function Setup({ form, setForm, onSave, onSkip }) {
+  return (
+    <main style={{ display: 'flex', flexWrap: 'wrap', flex: 1 }}>
+      <section className="stack" style={{ flex: '1 1 560px', minWidth: 0, padding: 'clamp(20px,2.6vw,36px) var(--gx) 32px', gap: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Mark size={34} />
+          <span className="eyebrow">ONE-TIME SETUP</span>
+        </div>
+        <div className="stack" style={{ gap: 12 }}>
+          <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(38px,4.6vw,64px)', lineHeight: 1 }}>
+            <span style={{ display: 'block' }}>Who's in</span>
+            <span className="ital pop" style={{ display: 'block' }}>the shot?</span>
+          </h1>
+          <p style={{ margin: 0, maxWidth: 520, fontSize: 15, lineHeight: 1.5, color: '#d4d4d4' }}>Tell us once and your prompts carry your character's details. No photos needed. You'll upload your reference photo in your own AI tool.</p>
+        </div>
+        <div className="stack" style={{ gap: 16, maxWidth: 600 }}>
+          <CharFields form={form} setForm={setForm} />
+          <Preview form={form} />
+          <div className="row" style={{ gap: '16px 32px' }}>
+            <button className="solid" onClick={onSave} style={{ padding: '20px 34px', fontSize: 13 }}>SAVE AND ENTER →</button>
+            <button className="lnk" onClick={onSkip}>SKIP FOR NOW</button>
+          </div>
+        </div>
+      </section>
+      <section style={{ flex: '1 1 420px', minWidth: 0, position: 'relative', minHeight: 320 }}>
+        <img className="cover" src="/unposed/hero-setup.webp" alt="" />
+        <span className="tagc" style={{ left: 24, bottom: 24, padding: '10px 14px', fontSize: 12 }}>YOU CAN ADD MORE LATER</span>
+      </section>
+    </main>
+  )
+}
+
+function Preview({ form, big }) {
+  const t = charText(form)
+  return (
+    <div className="preview" style={big ? { padding: '16px 18px', gap: 8 } : undefined}>
+      <span className="eyebrow">HOW IT READS IN YOUR PROMPTS</span>
+      <span className="pop" style={{ fontSize: big ? 15 : 14, lineHeight: 1.55 }}>{t || 'Fill in the fields and your character shows up here.'}</span>
+    </div>
+  )
+}
+
+function Library({ me, count, waiting, buying, buyErr, unlocking, onOpen, onBuy, onWait }) {
+  const owned = me.owned.includes('unposed')
+  const price = PRICE(me.prices.unposed)
+  return (
+    <main className="stack" style={{ flex: 1, overflowX: 'clip', padding: 'clamp(32px,4.4vw,64px) var(--gx) 96px', gap: 'clamp(24px,3.2vw,44px)' }}>
+      <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(48px,8.9vw,128px)', lineHeight: 1 }}>Your products</h1>
+      {unlocking && <p className="note" role="status">Payment received. Unlocking your prompts…</p>}
+      {buyErr && <p className="err" role="alert">{buyErr}</p>}
+      <div className="shelf">
+        <div className="pk pk-live" onClick={owned ? onOpen : onBuy}>
+          {owned && <span className="own">OWNED</span>}
+          <div className="fan">
+            <img className="fl fl0" style={{ zIndex: 10 }} src="/unposed/003.webp" alt="" />
+            <img className="fl fl1" style={{ zIndex: 9 }} src="/unposed/013.webp" alt="" />
+          </div>
+          <div className="pk-t">Unposed</div>
+          <div className="pk-m">{count} prompts{owned ? '' : ' · ' + price}</div>
+          <div className="pk-d">Candid, caught-mid-moment photo prompts, each with its photo.</div>
+          <button type="button" className="pbtn pb-open" disabled={buying}>{owned ? 'OPEN COLLECTION' : buying ? 'OPENING CHECKOUT…' : 'BUY COLLECTION · ' + price}</button>
+        </div>
+        <div className="pk pk-soon">
+          <div className="fan">
+            <div className="soon"><span className="num" style={{ fontSize: 'clamp(56px,7vw,104px)', lineHeight: 1, color: 'transparent', WebkitTextStroke: '2px #6b6b6b' }}>02</span></div>
+          </div>
+          <div className="pk-t">Pack 02</div>
+          <div className="pk-m">Coming soon</div>
+          <div className="pk-d">The next drop. Hear first.</div>
+          <button type="button" className={'pbtn pb-buy' + (waiting ? ' copied' : '')} onClick={onWait}>{waiting ? "YOU'RE ON THE LIST" : 'JOIN THE WAITLIST'}</button>
+        </div>
+      </div>
+    </main>
+  )
+}
+
+function Gallery({ prompts, err, loading, active, filter, setFilter, copied, onCopy, onCustomize, onLibrary, menu, setMenu, chars, setActive, onNew, onEdit, tickFn }) {
+  const keys = useMemo(() => {
+    const c = {}
+    prompts.forEach((p) => (p.tags || []).forEach((t) => (c[t] = (c[t] || 0) + 1)))
+    return ['ALL', ...Object.keys(c).filter((t) => c[t] >= 3).sort((a, b) => c[b] - c[a] || a.localeCompare(b))]
+  }, [prompts])
+  const shown = prompts.filter((p) => filter === 'ALL' || (p.tags || []).includes(filter))
+  const note = active ? charText(active) : ''
+  const name = active ? active.name.toUpperCase() : 'ADD A CHARACTER'
+
+  const menuRef = useRef(null)
+  useEffect(() => {
+    if (!menu) return undefined
+    const close = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenu(false)
+    }
+    document.addEventListener('click', close, true)
+    return () => document.removeEventListener('click', close, true)
+  }, [menu, setMenu])
+
+  return (
+    <main className="stack" style={{ flex: 1 }}>
+      <section className="stack" style={{ padding: '20px var(--gx) 24px', gap: 12 }}>
+        <button type="button" className="lnk" onClick={onLibrary} style={{ alignSelf: 'flex-start', padding: '14px 18px 14px 0', position: 'relative', zIndex: 3 }}>← YOUR PRODUCTS</button>
+        <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(52px,13.9vw,200px)', lineHeight: 0.85 }}>Unposed</h1>
+      </section>
+
+      <section style={{ position: 'sticky', top: 0, zIndex: 20, background: '#000', borderTop: '1px solid #fff', borderBottom: '1px solid #2e2e2e' }}>
+        <div className="eyebrow" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px 24px', padding: '10px var(--gx) 0' }}>
+          <span>FILTER BY KEYWORD</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 24px' }}>
+            <div ref={menuRef} style={{ position: 'relative', zIndex: 2 }}>
+              <button className="who" onClick={() => setMenu(!menu)} aria-label="Choose which character to copy for">
+                <span style={{ color: '#a3a3a3' }}>COPYING FOR</span><span style={{ color: '#fff' }}>{name}</span><span style={{ color: '#8a95ff' }}>▾</span>
+              </button>
+              {menu && (
+                <div style={{ position: 'absolute', right: 0, top: 'calc(100% + 6px)', width: 260, maxWidth: '80vw', background: '#000', border: '1px solid #fff' }}>
+                  {chars.map((c) => (
+                    <button key={c.id} className="mi" onClick={() => { tickFn(520, true); setActive(c.id); setMenu(false) }}>
+                      <span style={{ color: c.id === active?.id ? '#8a95ff' : '#4a4a4a' }}>●</span>&nbsp;&nbsp;{c.name.toUpperCase()}
+                    </button>
+                  ))}
+                  <button className="mi" onClick={onNew}>+ NEW CHARACTER</button>
+                  {active && <button className="mi" onClick={onEdit} style={{ borderBottom: 0 }}>EDIT {name}</button>}
+                </div>
+              )}
+            </div>
+            <span>SHOWING {shown.length} OF {prompts.length}</span>
+          </div>
+        </div>
+        <Dial keys={keys} value={filter} onPick={setFilter} onTick={tickFn} />
+      </section>
+
+      {loading && <p className="note" style={{ padding: '40px var(--gx)' }} role="status">Loading your prompts…</p>}
+      {err && <p className="err" style={{ padding: '40px var(--gx)' }} role="alert">{err}</p>}
+
+      {shown.map((p, i) => {
+        const segs = segments(p.prompt, note)
+        const isCopied = copied === p.n
+        const copy = () => onCopy(p.n, segs.map((s) => s.t).join(''))
+        return (
+          <article key={p.n} style={{ display: 'flex', flexWrap: 'wrap', borderBottom: '1px solid #2e2e2e' }}>
+            <div style={{ flex: '1 1 480px', minWidth: 0, padding: 'clamp(16px,2.2vw,32px) var(--gx)', order: i % 2 === 0 ? 0 : 2, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+              {p.image ? <img className="photo" src={'/' + p.image} alt={p.title} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" /> : <div className="nophoto">PHOTO COMING</div>}
+            </div>
+            <div className="stack" style={{ flex: '1 1 480px', minWidth: 0, padding: 'clamp(16px,2.2vw,32px) var(--gx)', order: 1, justifyContent: 'center', gap: 16 }}>
+              <span className="num" style={{ fontSize: 'clamp(64px,6.6vw,96px)', lineHeight: 0.8, color: 'transparent', WebkitTextStroke: '2px #fff' }}>{String(p.n).padStart(2, '0')}</span>
+              <h2 className="ital" style={{ margin: 0, fontSize: 'clamp(36px,3.6vw,52px)', lineHeight: 1 }}>{p.title}</h2>
+              {p.vibe && <p className="vibe">{p.vibe}</p>}
+              <div className="row" style={{ gap: 8 }}>
+                <button className="gold" onClick={onCustomize}>CUSTOMIZE THIS PROMPT</button>
+                {(p.tags || []).map((t) => (
+                  <span key={t} style={{ border: '1px solid #6b6b6b', padding: '5px 12px', fontSize: 11, letterSpacing: '.18em', fontWeight: 700, color: '#d4d4d4' }}>{t}</span>
+                ))}
+              </div>
+              <div className={'pbox' + (isCopied ? ' copied' : '')} role="button" tabIndex={0} onClick={copy} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy() } }}>
+                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 11, letterSpacing: '.22em', fontWeight: 700 }}>
+                  <span>PROMPT{active ? ' · FOR ' + name : ''}</span>
+                  <span>{isCopied ? 'COPIED' : 'CLICK TO COPY'}</span>
+                </span>
+                <div className="sbar pscroll">
+                  {segs.map((s, j) => <span key={j} className={s.cls}>{s.t}</span>)}
+                </div>
+              </div>
+            </div>
+          </article>
+        )
+      })}
+
+      <footer style={{ padding: '40px var(--gx)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, fontSize: 12, letterSpacing: '.18em', fontWeight: 700, color: '#a3a3a3' }}>
+        <span>UNPOSED · A HER.EXE PROMPT PACK</span>
+        <button className="lnk" onClick={onLibrary}>← BACK TO YOUR PRODUCTS</button>
+        <p style={{ margin: 0, flexBasis: '100%', maxWidth: 640, fontSize: 12, fontWeight: 400, letterSpacing: 0, lineHeight: 1.6, color: '#8a8a8a' }}>Every photo here is AI-generated. Results change from run to run, so treat each prompt as a starting point.</p>
+      </footer>
+    </main>
+  )
+}
+
+function Drawer({ chars, editId, form, setForm, onPick, onNew, onSave, onDelete, onClose }) {
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', justifyContent: 'flex-end' }}>
+      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.74)' }} />
+      <aside role="dialog" aria-label="Your characters" className="sbar stack" style={{ position: 'relative', width: 'min(560px,100%)', height: '100%', background: '#000', borderLeft: '1px solid #fff', padding: '24px clamp(20px,3vw,40px) 40px', gap: 24 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span className="eyebrow">CUSTOMIZE</span>
+          <button className="lnk" onClick={onClose}>CLOSE ✕</button>
+        </div>
+        <h2 className="disp" style={{ margin: 0, fontSize: 'clamp(40px,5vw,60px)', lineHeight: 1 }}>Your <span className="ital pop">characters.</span></h2>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: '#d4d4d4' }}>Pick who you're writing for, or add someone new. Every prompt you copy carries whoever is selected. No photos needed. You'll upload your reference photo in your own AI tool.</p>
+        <div className="row" style={{ gap: 8 }}>
+          {chars.map((c) => <button key={c.id} className={'pill' + (c.id === editId ? ' on' : '')} onClick={() => onPick(c)}>{c.name}</button>)}
+          <button className={'pill' + (editId ? '' : ' on')} onClick={onNew}>+ NEW</button>
+        </div>
+        <CharFields form={form} setForm={setForm} />
+        <Preview form={form} big />
+        <div className="row" style={{ gap: '12px 28px' }}>
+          <button className="solid" onClick={onSave} style={{ padding: '18px 28px', fontSize: 13 }}>SAVE CHARACTER</button>
+          <button className="lnk" onClick={onClose}>CANCEL</button>
+          {editId && <button className="lnk" onClick={onDelete} style={{ color: '#a3a3a3' }}>DELETE THIS CHARACTER</button>}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+// ── /members/verify: turns the emailed link into a session ───────────────────────────
+function Verify() {
+  const [state, setState] = useState('working')
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get('t')
+    if (!token) {
+      setState('bad')
+      return
+    }
+    api.verify(token).then((r) => {
+      if (r.ok) window.location.replace('/members')
+      else setState('bad')
+    })
+  }, [])
+  return (
+    <div className="app">
+      <main className="fit stack" style={{ flex: 1, padding: 'var(--gx)', justifyContent: 'center', alignItems: 'flex-start', gap: 20 }}>
+        <Mark />
+        {state === 'working' ? (
+          <h1 className="disp sn-h">Letting <span className="ital pop">you</span> in…</h1>
+        ) : (
+          <>
+            <h1 className="disp sn-h">That link <span className="ital pop">didn't</span> work.</h1>
+            <p className="note">It has expired or was already used. Links last 30 minutes and work once. Grab a fresh one.</p>
+            <a className="solid" href="/members" style={{ padding: '16px 28px', fontSize: 13, textDecoration: 'none' }}>GET A NEW LINK →</a>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}
+
+// ── the app ──────────────────────────────────────────────────────────────────────────
+function Members() {
+  const [me, setMe] = useState(undefined) // undefined loading, null signed out, object signed in
+  const [notReady, setNotReady] = useState(false)
+  const [screen, setScreen] = useState('login')
+  const [email, setEmail] = useState('')
+  const [sending, setSending] = useState(false)
+  const [loginErr, setLoginErr] = useState('')
+  const [chars, setChars] = useState([])
+  const [activeId, setActiveId] = useState(null)
+  const [sound, setSound] = useState(true)
+  const [drawer, setDrawer] = useState(false)
+  const [editId, setEditId] = useState(null)
+  const [form, setForm] = useState(BLANK)
+  const [menu, setMenu] = useState(false)
+  const [filter, setFilter] = useState('ALL')
+  const [copied, setCopied] = useState(null)
+  const [prompts, setPrompts] = useState([])
+  const [packState, setPackState] = useState({ loading: false, err: '' })
+  const [buying, setBuying] = useState(false)
+  const [buyErr, setBuyErr] = useState('')
+  const [unlocking, setUnlocking] = useState(false)
+  const copyTimer = useRef(0)
+
+  const tickFn = useCallback((f, long) => beep(sound, f, long), [sound])
+  const active = chars.find((c) => c.id === activeId) || null
+  const top = () => window.scrollTo(0, 0)
+  const go = (s) => {
+    setMenu(false)
+    setScreen(s)
+    top()
+  }
+
+  const apply = useCallback((d, first) => {
+    setMe(d)
+    setChars(d.characters || [])
+    setActiveId(d.active || null)
+    setSound(d.sound !== false)
+    if (first) setScreen(d.owned.includes('unposed') && !(d.characters || []).length ? 'setup' : 'library')
+  }, [])
+
+  useEffect(() => {
+    api.me().then((r) => {
+      if (r.ok) apply(r.data, true)
+      else {
+        setMe(null)
+        if (r.status === 503) setNotReady(true)
+      }
+    })
+  }, [apply])
+
+  // Back from Stripe: the webhook may land a few seconds after the redirect, so wait for it.
+  useEffect(() => {
+    if (!me || new URLSearchParams(window.location.search).get('bought') !== 'unposed' || me.owned.includes('unposed')) return undefined
+    setUnlocking(true)
+    let n = 0
+    const t = setInterval(async () => {
+      n += 1
+      const r = await api.me()
+      if (r.ok && r.data.owned.includes('unposed')) {
+        clearInterval(t)
+        setUnlocking(false)
+        window.history.replaceState(null, '', '/members')
+        apply(r.data, true)
+      } else if (n >= 15) {
+        clearInterval(t)
+        setUnlocking(false)
+        setBuyErr('Payment went through but your pack is still unlocking. Give it a minute and refresh, or check your email for the access link.')
+      }
+    }, 2000)
+    return () => clearInterval(t)
+  }, [me, apply])
+
+  // load the prompts when the gallery opens
+  useEffect(() => {
+    if (screen !== 'gallery' || prompts.length) return
+    setPackState({ loading: true, err: '' })
+    api.pack().then((r) => {
+      if (r.ok) {
+        setPrompts(r.data.prompts)
+        setPackState({ loading: false, err: '' })
+      } else setPackState({ loading: false, err: r.status === 401 ? 'Your session ended. Sign in again.' : 'Couldn’t load your prompts. Refresh and try again.' })
+    })
+  }, [screen, prompts.length])
+
+  const save = (next) => {
+    const c = next.chars ?? chars
+    const a = next.active === undefined ? activeId : next.active
+    const s = next.sound ?? sound
+    api.profile({ characters: c, active: a, sound: s })
+  }
+
+  const send = async (e) => {
+    e.preventDefault()
+    setSending(true)
+    setLoginErr('')
+    const r = await api.login(email)
+    setSending(false)
+    if (r.ok) setScreen('sent')
+    else setLoginErr(r.data?.error || 'We couldn’t send that. Try again.')
+  }
+
+  const signOut = async () => {
+    await api.logout()
+    window.location.replace('/members')
+  }
+
+  const copy = (n, text) => {
+    try {
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {})
+      else {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+    } catch {
+      /* clipboard blocked */
+    }
+    tickFn(520, true)
+    setCopied(n)
+    clearTimeout(copyTimer.current)
+    copyTimer.current = setTimeout(() => setCopied(null), 1800)
+  }
+
+  const openDrawer = (asNew) => {
+    setMenu(false)
+    setDrawer(true)
+    if (asNew || !active) {
+      setEditId(null)
+      setForm(BLANK)
+    } else {
+      setEditId(active.id)
+      setForm({ name: active.name, traits: active.traits, hair: active.hair, eyes: active.eyes, unique: active.unique })
+    }
+  }
+
+  const saveChar = () => {
+    const rec = { id: editId || newId(), name: clean(form.name) || 'My character', traits: form.traits || '', hair: form.hair || '', eyes: form.eyes || '', unique: form.unique || '' }
+    const next = editId ? chars.map((c) => (c.id === editId ? rec : c)) : [...chars, rec]
+    setChars(next)
+    setActiveId(rec.id)
+    setEditId(rec.id)
+    setDrawer(false)
+    tickFn(520, true)
+    save({ chars: next, active: rec.id })
+    if (screen === 'setup') go('library')
+  }
+
+  const deleteChar = () => {
+    const left = chars.filter((c) => c.id !== editId)
+    const nx = left[0] || null
+    setChars(left)
+    setActiveId(nx ? nx.id : null)
+    setEditId(nx ? nx.id : null)
+    setForm(nx ? { name: nx.name, traits: nx.traits, hair: nx.hair, eyes: nx.eyes, unique: nx.unique } : BLANK)
+    save({ chars: left, active: nx ? nx.id : null })
+  }
+
+  const buy = async () => {
+    setBuying(true)
+    setBuyErr('')
+    const r = await api.checkout('unposed')
+    if (r.ok && r.data.url) window.location.assign(r.data.url)
+    else {
+      setBuying(false)
+      setBuyErr(r.data?.error || 'Checkout didn’t open. Try again in a sec.')
+    }
+  }
+
+  const wait = async () => {
+    const on = !me.waitlist.includes('pack-02')
+    setMe({ ...me, waitlist: on ? [...me.waitlist, 'pack-02'] : me.waitlist.filter((x) => x !== 'pack-02') })
+    tickFn(520, true)
+    api.waitlist('pack-02', on)
+  }
+
+  if (me === undefined) return <div className="app" />
+
+  const body = (() => {
+    if (!me) {
+      if (notReady) return <main className="fit stack" style={{ flex: 1, padding: 'var(--gx)', justifyContent: 'center', gap: 16 }}><Mark /><h1 className="disp sn-h">Back <span className="ital pop">soon.</span></h1><p className="note">The members area isn't switched on yet. Check back shortly.</p></main>
+      return screen === 'sent' ? <Sent email={email} onBack={() => setScreen('login')} /> : <Login email={email} setEmail={setEmail} busy={sending} err={loginErr} onSend={send} />
+    }
+    const showNav = screen === 'library' || screen === 'gallery'
+    return (
+      <>
+        {showNav && <Header me={me} sound={sound} onSound={() => { setSound(!sound); save({ sound: !sound }) }} onLibrary={() => go('library')} onCharacters={() => openDrawer(false)} onSignOut={signOut} />}
+        {screen === 'setup' && <Setup form={form} setForm={setForm} onSave={saveChar} onSkip={() => go('library')} />}
+        {screen === 'library' && (
+          <Library me={me} count={me.counts.unposed} waiting={me.waitlist.includes('pack-02')} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={() => go('gallery')} onBuy={buy} onWait={wait} />
+        )}
+        {screen === 'gallery' && (
+          <Gallery prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
+            onCustomize={() => openDrawer(false)} onLibrary={() => go('library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
+            onNew={() => openDrawer(true)} onEdit={() => openDrawer(false)} tickFn={tickFn} />
+        )}
+        {drawer && (
+          <Drawer chars={chars} editId={editId} form={form} setForm={setForm} onClose={() => setDrawer(false)} onSave={saveChar} onDelete={deleteChar}
+            onNew={() => { setEditId(null); setForm(BLANK) }}
+            onPick={(c) => { setEditId(c.id); setActiveId(c.id); setForm({ name: c.name, traits: c.traits, hair: c.hair, eyes: c.eyes, unique: c.unique }) }} />
+        )}
+      </>
+    )
+  })()
+
+  return <div className="app">{body}</div>
+}
+
+export default function App() {
+  return window.location.pathname.startsWith('/members/verify') ? <Verify /> : <Members />
 }
