@@ -10,14 +10,13 @@ import BOSS_ENC from '../_data/boss.enc.js'
 export { db }
 export const PRODUCTS = {
   unposed: { id: 'unposed', title: 'UNPOSED', cents: 1000, currency: 'usd', blurb: '59 photo prompts, each with its photo.', sellable: true },
-  // SHE'S THE BOSS is delivered from the members area but not sold on its own yet. It unlocks as a $5 add-on
-  // (webhook reads metadata.addons) once UNPOSED_ADDON_BOSS=1 is set, or by a manual access row.
-  boss: { id: 'boss', title: 'SHE’S THE BOSS', cents: 1000, currency: 'usd', blurb: '60 corporate-fashion photo prompts, each with its photo.', sellable: false },
+  boss: { id: 'boss', title: 'SHE’S THE BOSS', cents: 1000, currency: 'usd', blurb: '60 corporate-fashion photo prompts, each with its photo.', sellable: true },
 }
 const ENCS = { unposed: ENC, boss: BOSS_ENC }
 // Optional "add to this sale" items offered on /unposed after the main button.
-// An add-on is only sellable when live is true. SHE'S THE BOSS is now deliverable from the members area (the webhook
-// unlocks it), but the offer stays off until UNPOSED_ADDON_BOSS=1 is set, because that makes a paid offer live.
+// An add-on is only sellable when live is true. Buying one unlocks it through the webhook (metadata.addons).
+// Each pack is the other's $5 upsell: UPSELL[productOnSalePage] = the add-on id offered after the main button.
+export const UPSELL = { unposed: 'boss', boss: 'unposed' }
 export const ADDONS = {
   boss: {
     id: 'boss',
@@ -27,7 +26,17 @@ export const ADDONS = {
     currency: 'usd',
     blurb: 'A girlboss aesthetic prompt pack.',
     images: ['/unposed/boss-cover.webp', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/unposed/boss-${n}.webp`)], // the cover graphic first, then the photos
-    get live() { return process.env.UNPOSED_ADDON_BOSS === '1' },
+    live: true,
+  },
+  unposed: {
+    id: 'unposed',
+    title: 'UNPOSED',
+    cents: 500,
+    regularCents: 1000,
+    currency: 'usd',
+    blurb: 'The candid prompt collection. 59 prompts, each with its photo.',
+    images: [1, 3, 13, 20, 28, 36, 44, 52].map((n) => `/unposed/${String(n).padStart(3, '0')}.webp`),
+    live: true,
   },
 }
 export const COOKIE = 'unposed_session'
