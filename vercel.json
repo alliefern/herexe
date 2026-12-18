@@ -4,6 +4,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/unposed",
+      "destination": "/unposed/index.html"
+    },
+    {
       "source": "/members",
       "destination": "/members/index.html"
     },

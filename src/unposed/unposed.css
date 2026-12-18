@@ -1,0 +1,59 @@
+@font-face{font-family:'Bebas Neue';font-weight:400;font-display:swap;src:url(/members/fonts/bebas-neue-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Bebas Neue';font-weight:400;font-display:swap;src:url(/members/fonts/bebas-neue-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Bodoni Moda';font-style:italic;font-weight:400 900;font-display:swap;src:url(/members/fonts/bodoni-moda-latin-wght-italic.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:400;font-display:swap;src:url(/members/fonts/dm-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-weight:700;font-display:swap;src:url(/members/fonts/dm-sans-latin-700-normal.woff2) format('woff2')}
+
+:root{--gx:clamp(24px,5vw,72px);--blue:#8a95ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:#000;color:#fff}
+body{font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:#2f43f2;color:#fff}
+a{color:inherit;text-decoration:none}
+img{display:block}
+.disp{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.01em}
+.pop{color:var(--blue)}
+.eyebrow{margin:0;font-size:11px;letter-spacing:.22em;font-weight:700;color:#a3a3a3}
+
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:100vh}
+
+/* left: every photo, tiled, scrolls with the page */
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;align-content:start;padding:3px}
+.gallery img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;background:#111}
+
+/* right: stays put while the photos scroll */
+.panel{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 var(--gx)}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:26px 0}
+.mark{font-family:'Bodoni Moda',Georgia,serif;font-style:italic;font-size:30px;line-height:1}
+.login{font-size:12px;font-weight:700;letter-spacing:.18em;padding:10px 0}
+.login:hover{text-decoration:underline;text-underline-offset:6px}
+
+.offer{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding-bottom:6vh;max-width:560px}
+h1{margin:0;font-weight:400;font-size:clamp(46px,5.6vw,92px);line-height:.92}
+h1 .from{display:block;margin-top:14px;font-family:'DM Sans',system-ui,sans-serif;font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#a3a3a3}
+.lede{margin:0;font-size:16px;line-height:1.5;color:#d4d4d4;max-width:420px}
+
+/* upsell slot: quiet, but you can see it */
+.addons{display:flex;flex-direction:column;gap:10px;border-top:1px solid #2a2a2a;padding-top:18px}
+.add{display:flex;align-items:center;gap:12px;border:1px solid #333;padding:12px 14px;cursor:pointer;font-size:14px}
+.add:hover{border-color:var(--blue)}
+.add input{accent-color:var(--blue);width:16px;height:16px;margin:0}
+.add-name{font-weight:700}
+.add-note{margin-left:auto;font-size:12px;color:#a3a3a3;letter-spacing:.08em}
+.add.soon{cursor:default;opacity:.8}
+.add.soon:hover{border-color:#333}
+
+.buy{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.cta{display:inline-block;background:#fff;color:#000;border:1px solid #fff;padding:20px 30px;font-size:13px;font-weight:700;letter-spacing:.2em;text-align:center}
+.cta:hover{background:#000;color:#fff}
+.cta:focus-visible,.login:focus-visible,.mark:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+.price{margin:0;font-size:13px;color:#a3a3a3}
+.price .disp{font-size:20px;color:#fff;letter-spacing:.04em}
+
+@media (max-width:900px){
+  .split{display:flex;flex-direction:column}
+  .panel{position:static;height:auto;order:-1;padding-bottom:36px}
+  .offer{padding-bottom:0;max-width:none}
+  .gallery{grid-template-columns:repeat(2,1fr)}
+  .cta{width:100%}
+}
