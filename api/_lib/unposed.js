@@ -17,6 +17,31 @@ const ENCS = { unposed: ENC, boss: BOSS_ENC }
 // An add-on is only sellable when live is true. Buying one unlocks it through the webhook (metadata.addons).
 // Each pack is the other's $5 upsell: UPSELL[productOnSalePage] = the add-on id offered after the main button.
 export const UPSELL = { unposed: 'boss', boss: 'unposed' }
+// Live Stripe Prices. Main is the $10 purchase; addon is the $5 cross-sell on the other pack's page.
+// Env vars override these. The defaults are the live prices, so checkout works with no extra Vercel config.
+const STRIPE_PRICES = {
+  unposed: { main: 'price_1UoALPRWDq01h8MDQjekWbjn', addon: 'price_1UoALRRWDq01h8MDhNNNqUnt' },
+  boss: { main: 'price_1UoALVRWDq01h8MDeOKgBqn1', addon: 'price_1UoALXRWDq01h8MDxGnxIF2g' },
+}
+const STRIPE_PRICE_ENV = {
+  unposed: { main: 'STRIPE_PRICE_UNPOSED', addon: 'STRIPE_PRICE_UNPOSED_ADDON' },
+  boss: { main: 'STRIPE_PRICE_BOSS', addon: 'STRIPE_PRICE_BOSS_ADDON' },
+}
+export function stripePrice(id, addon = false) {
+  const role = addon ? 'addon' : 'main'
+  const key = STRIPE_PRICE_ENV[id]?.[role]
+  const fromEnv = key ? String(process.env[key] || '').trim() : ''
+  return fromEnv || STRIPE_PRICES[id]?.[role] || null
+}
+
+// A normal charge is payment_status "paid". A 100%-off promotion code finishes with amount_total 0 and
+// payment_status "no_payment_required" (no PaymentIntent). Both unlock the packs in the session.
+export function checkoutGrantsAccess(s) {
+  if (!s) return false
+  if (s.payment_status === 'paid' || s.payment_status === 'no_payment_required') return true
+  return s.status === 'complete' && s.amount_total === 0
+}
+
 export const ADDONS = {
   boss: {
     id: 'boss',
@@ -208,7 +233,7 @@ That link works once and lasts 30 minutes. After today, go to herexe.com/members
 Questions? Reply to this email and it comes to Allie.`
   const html = shell(`<p style="margin:0 0 10px;font:700 11px ${sans};letter-spacing:.22em;color:#a3a3a3">PROMPT PACK ACCESS</p>
 <h1 style="margin:0 0 14px;font:400 44px/1 Impact,'Arial Narrow',sans-serif;letter-spacing:.01em;text-transform:uppercase">${esc(title)} is yours.</h1>
-<p style="margin:0;font:16px/1.55 ${sans};color:#d4d4d4">Payment received and your prompts are unlocked. Tap below to open them.</p>
+<p style="margin:0;font:16px/1.55 ${sans};color:#d4d4d4">You're in. Your prompts are unlocked. Tap below to open them.</p>
 ${button(link, 'OPEN MY PROMPTS →')}
 <p style="margin:0 0 10px;font:14px/1.55 ${sans};color:#d4d4d4"><b>Next time:</b> go to <a href="${esc(siteUrl())}/members" style="color:#8a95ff">herexe.com/members</a>, enter this email, and we'll send a fresh link. No password, ever.</p>
 <p style="margin:0;font:13px/1.55 ${sans};color:#a3a3a3">That button works once and lasts 30 minutes.</p>`)

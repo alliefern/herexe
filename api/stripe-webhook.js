@@ -1,9 +1,11 @@
-// POST /api/stripe-webhook — Stripe calls this after a payment. Grants the pack to the email that paid
-// and emails them a sign-in link (the safety net if they miss the thank-you redirect).
-// Works for checkouts started in the members area and for Stripe Payment Links on the public site:
-// a Payment Link needs metadata product_id=unposed set on the link in Stripe.
+// POST /api/stripe-webhook — Stripe calls this when a Checkout Session completes. Grants the pack(s)
+// to the buyer's email and emails them a sign-in link (the safety net if they miss the thank-you redirect).
+// A charge is payment_status "paid". A 100%-off promotion code is amount_total 0 and
+// payment_status "no_payment_required", with no PaymentIntent. Both grant every pack in the session.
+// Works for checkouts started on the sales pages and for Stripe Payment Links:
+// a Payment Link needs metadata product_id set on the link in Stripe (unposed or boss).
 import { stripe, json } from './_lib/clients.js'
-import { db, PRODUCTS, normEmail, makeLoginLink, sendWelcomeEmail } from './_lib/unposed.js'
+import { db, PRODUCTS, normEmail, makeLoginLink, sendWelcomeEmail, checkoutGrantsAccess } from './_lib/unposed.js'
 
 export async function POST(request) {
   const raw = await request.text()
@@ -18,15 +20,18 @@ export async function POST(request) {
     return json({ received: true })
 
   const s = event.data.object
-  if (s.payment_status !== 'paid' && s.payment_status !== 'no_payment_required') return json({ received: true })
+  // Do not require payment_status "paid" or amount_total > 0. A free checkout (ALLIE100 and any other
+  // 100%-off code) is amount_total 0 and payment_status "no_payment_required", and still unlocks the packs.
+  if (!checkoutGrantsAccess(s)) return json({ received: true })
 
   const product = PRODUCTS[s.metadata?.product_id]
   if (!product) return json({ received: true, ignored: 'unknown product' }) // not ours (or no metadata): nothing to grant
   const email = normEmail(s.customer_details?.email || s.customer_email || s.metadata?.email)
   if (!email) return json({ error: 'No email on the session' }, 400)
 
-  // The main pack, plus any add-on packs bought in the same checkout (metadata.addons = "boss,..."). Only packs we
-  // actually deliver are granted. An add-on was paid for in this session, so it unlocks whether or not the offer is still live.
+  // The main pack, plus any add-on packs in the same checkout (metadata.addons = "boss,..."). Only packs we
+  // actually deliver are granted. An add-on in this session unlocks whether or not the offer is still live,
+  // including when a promotion code brought the total to $0.
   const addonIds = String(s.metadata?.addons || '').split(',').map((x) => x.trim()).filter((x) => PRODUCTS[x] && x !== product.id)
   const grants = [product, ...addonIds.map((x) => PRODUCTS[x])]
   const { data, error } = await db()
