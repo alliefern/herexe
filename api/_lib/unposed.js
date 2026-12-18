@@ -21,7 +21,7 @@ export const ADDONS = {
     regularCents: 1000,
     currency: 'usd',
     blurb: 'A girlboss aesthetic prompt pack.',
-    images: [], // e.g. ['/unposed/boss-1.webp', '/unposed/boss-2.webp', '/unposed/boss-3.webp']
+    images: ['/unposed/boss-cover.webp', ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/unposed/boss-${n}.webp`)], // the cover graphic first, then the photos
     get live() { return process.env.UNPOSED_ADDON_BOSS === '1' },
   },
 }
