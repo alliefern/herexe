@@ -36,6 +36,7 @@ loadConfig().then((c) => {
   for (const a of c.addons) {
     const row = document.createElement('label')
     row.className = 'add'
+    const top = document.createElement('div'); top.className = 'add-top'
     const box = document.createElement('input')
     box.type = 'checkbox'
     box.addEventListener('change', () => {
@@ -44,7 +45,17 @@ loadConfig().then((c) => {
     })
     const name = document.createElement('span'); name.className = 'add-name'; name.textContent = 'Add ' + a.title + ' to this sale'
     const note = document.createElement('span'); note.className = 'add-note'; note.textContent = '+' + money(a.cents)
-    row.append(box, name, note)
+    top.append(box, name, note)
+    row.append(top)
+    if (a.blurb) { const b = document.createElement('p'); b.className = 'add-blurb'; b.textContent = a.blurb; row.append(b) }
+    if (a.images && a.images.length) {
+      const strip = document.createElement('div'); strip.className = 'add-imgs'
+      for (const src of a.images.slice(0, 3)) {
+        const im = document.createElement('img'); im.src = src; im.alt = ''; im.loading = 'lazy'; im.width = 300; im.height = 400
+        strip.append(im)
+      }
+      row.append(strip)
+    }
     list.append(row)
   }
 }).catch(() => {})

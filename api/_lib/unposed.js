@@ -11,7 +11,8 @@ export const PRODUCTS = {
   unposed: { id: 'unposed', title: 'UNPOSED', cents: 900, currency: 'usd', blurb: '59 photo prompts, each with its photo.' },
 }
 // Optional "add to this sale" items shown on /unposed. Empty until Allie picks one, then the row goes live.
-// Example: pack2: { id: 'pack2', title: 'Pack 02', cents: 700, currency: 'usd', blurb: 'Early access to Pack 02.' }
+// Example: boss: { id: 'boss', title: 'SHE’S THE BOSS', cents: 0 /* price */, currency: 'usd', blurb: 'A girlboss aesthetic prompt pack.', images: ['/unposed/boss-1.webp', '/unposed/boss-2.webp', '/unposed/boss-3.webp'] }
+// NOTE: add-ons are charged at checkout; delivering the pack itself also needs a members-area product (stripe-webhook grants PRODUCTS only).
 export const ADDONS = {}
 export const COOKIE = 'unposed_session'
 const SESSION_DAYS = 30

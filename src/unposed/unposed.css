@@ -35,7 +35,12 @@ h1 .from{display:block;margin-top:14px;font-family:'DM Sans',system-ui,sans-seri
 
 /* upsell slot: quiet, but you can see it */
 .addons{display:flex;flex-direction:column;gap:10px;border-top:1px solid #2a2a2a;padding-top:18px}
-.add{display:flex;align-items:center;gap:12px;border:1px solid #333;padding:12px 14px;cursor:pointer;font-size:14px}
+.add{display:block;border:1px solid #333;padding:12px 14px;cursor:pointer;font-size:14px}
+.add-top{display:flex;align-items:center;gap:12px}
+.add-blurb{margin:8px 0 0 28px;font-size:13px;color:#a3a3a3}
+.add-imgs{display:grid;grid-template-columns:repeat(3,96px);gap:4px;margin:10px 0 0 28px}
+.add-imgs img,.add-imgs .slot{width:100%;aspect-ratio:3/4;object-fit:cover;background:#111;border:1px dashed #333}
+.add-imgs img{border:0}
 .add:hover{border-color:var(--blue)}
 .add input{accent-color:var(--blue);width:16px;height:16px;margin:0}
 .add-name{font-weight:700}
