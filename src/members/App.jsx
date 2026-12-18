@@ -191,8 +191,8 @@ function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
   const price = PRICE(me.prices.unposed)
   const boss = me.owned.includes('boss')
   return (
-    <main className="stack" style={{ flex: 1, overflowX: 'clip', padding: 'clamp(32px,4.4vw,64px) var(--gx) 96px', gap: 'clamp(24px,3.2vw,44px)' }}>
-      <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(48px,8.9vw,128px)', lineHeight: 1 }}>Your products</h1>
+    <main className="stack" style={{ flex: 1, overflowX: 'clip', padding: 'clamp(20px,2.6vw,40px) var(--gx) 96px', gap: 'clamp(16px,2vw,28px)' }}>
+      <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(44px,min(8.9vw,10vh),104px)', lineHeight: 1 }}>Your products</h1>
       {unlocking && <p className="note" role="status">Payment received. Unlocking your prompts…</p>}
       {buyErr && <p className="err" role="alert">{buyErr}</p>}
       <div className="shelf">
