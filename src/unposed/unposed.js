@@ -37,6 +37,38 @@ const killCheckout = () => { if (checkout) { try { checkout.destroy() } catch {}
 
 const offered = () => (cfg ? cfg.addons.find((a) => a.live || preview) : null)
 
+
+// the flip-through preview: swipe, arrows, or the arrow keys
+const buildViewer = (images, title) => {
+  const track = $('offer-track'); const viewer = $('offer-viewer')
+  track.innerHTML = ''
+  viewer.hidden = !images.length
+  images.forEach((src, i) => {
+    const im = document.createElement('img')
+    im.src = src; im.alt = title + ' preview ' + (i + 1) + ' of ' + images.length
+    im.width = 864; im.height = 1080; im.decoding = 'async'; if (i > 1) im.loading = 'lazy'
+    track.append(im)
+  })
+  const at = () => (track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0)
+  const sync = () => {
+    const i = Math.min(images.length - 1, Math.max(0, at()))
+    $('v-count').textContent = (i + 1) + ' / ' + images.length
+    $('v-prev').disabled = i === 0; $('v-next').disabled = i === images.length - 1
+  }
+  const go = (d) => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    track.scrollTo({ left: (at() + d) * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
+  }
+  track.onscroll = sync
+  $('v-prev').onclick = () => go(-1)
+  $('v-next').onclick = () => go(1)
+  track.onkeydown = (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1) } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) }
+  }
+  track.scrollLeft = 0; sync()
+  if (window.ResizeObserver) new ResizeObserver(sync).observe(track) // the screen starts hidden, so count again when it shows
+}
+
 // fill the offer screen from the server's numbers
 const fillOffer = (a) => {
   $('offer-title').textContent = a.title
@@ -45,13 +77,7 @@ const fillOffer = (a) => {
   $('offer-was').textContent = a.regularCents ? money(a.regularCents) : ''
   $('offer-was').hidden = !a.regularCents
   $('add-yes').textContent = 'ADD ' + a.title + ' FOR ONLY ' + money(a.cents)
-  if (a.images && a.images.length) {
-    const box = $('offer-imgs'); box.innerHTML = ''
-    for (const src of a.images.slice(0, 3)) {
-      const im = document.createElement('img'); im.src = src; im.alt = ''; im.width = 300; im.height = 400
-      box.append(im)
-    }
-  }
+  buildViewer(a.images || [], a.title)
   const note = $('offer-note')
   note.hidden = a.live
   note.textContent = a.live ? '' : 'Preview only. This add-on isn’t for sale yet.'
