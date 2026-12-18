@@ -64,7 +64,7 @@ async function openCheckout() {
   stripe = stripe || S(c.publishableKey)
   killCheckout()
   const add = c.addons.find((a) => picked.has(a.id))
-  $('summary').textContent = 'UNPOSED $9' + (add ? ' + ' + add.title + ' ' + money(add.cents) : '')
+  $('summary').textContent = 'UNPOSED $10' + (add ? ' + ' + add.title + ' ' + money(add.cents) : '')
   show('checkout')
   const fetchClientSecret = async () => {
     const r = await fetch('/api/unposed-checkout', {

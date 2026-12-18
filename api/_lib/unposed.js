@@ -8,7 +8,7 @@ import ENC from '../_data/unposed.enc.js'
 
 export { db }
 export const PRODUCTS = {
-  unposed: { id: 'unposed', title: 'UNPOSED', cents: 900, currency: 'usd', blurb: '59 photo prompts, each with its photo.' },
+  unposed: { id: 'unposed', title: 'UNPOSED', cents: 1000, currency: 'usd', blurb: '59 photo prompts, each with its photo.' },
 }
 // Optional "add to this sale" items offered on /unposed after the main button.
 // An add-on is only sellable when live is true, because buying it must unlock something. SHE'S THE BOSS isn't delivered
