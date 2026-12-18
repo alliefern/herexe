@@ -84,6 +84,7 @@
         </header>
 
         <main class="offer">
+          <p class="done" id="done" role="status" hidden>You're in. Check your email for the link (subject: PROMPT PACK ACCESS), then open it to see your prompts.</p>
           <p class="eyebrow">PROMPT PACK</p>
           <h1><span class="disp">UNPOSED:</span> <span class="disp pop">The Candid Prompt Collection</span> <span class="from">from Her.exe</span></h1>
           <p class="lede">59 image prompts. Every one comes with the photo it made.</p>
@@ -99,10 +100,12 @@
 
           <div class="buy">
             <a class="cta" id="buy" href="/members">SHOW ME THE PROMPTS!</a>
+            <p class="msg" id="msg" role="alert" hidden></p>
             <p class="price"><span class="disp">$9</span> once. Yours to keep.</p>
           </div>
         </main>
       </aside>
     </div>
+    <script type="module" src="/src/unposed/unposed.js"></script>
   </body>
 </html>
