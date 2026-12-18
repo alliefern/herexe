@@ -35,7 +35,7 @@ export const ADDONS = {
     regularCents: 1000,
     currency: 'usd',
     blurb: 'The candid prompt collection. 59 prompts, each with its photo.',
-    images: [1, 3, 13, 20, 28, 36, 44, 52].map((n) => `/unposed/${String(n).padStart(3, '0')}.webp`),
+    images: ['/unposed/unposed-cover.webp', ...[1, 3, 13, 20, 28, 36, 44, 52].map((n) => `/unposed/${String(n).padStart(3, '0')}.webp`)], // the cover graphic first, then the photos
     live: true,
   },
 }
