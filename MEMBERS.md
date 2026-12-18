@@ -5,9 +5,12 @@ There is no password. Buyers sign in with an email link.
 
 ## How it works
 
-1. **Buy.** Stripe Checkout (from the members area) or a Stripe Payment Link. The Stripe webhook
-   (`api/stripe-webhook.js`) records the purchase against the buyer's email in `unposed_access`
-   and emails them a sign-in link. Subject line starts with `PROMPT PACK ACCESS`.
+1. **Buy.** Stripe Checkout (from `/unposed` or `/boss`) or a Stripe Payment Link. Checkout uses
+   the live Stripe Price IDs in `api/_lib/unposed.js` ($10 for the pack on the page, $5 for the other
+   pack as an add-on) and shows a promotion-code box. The Stripe webhook (`api/stripe-webhook.js`)
+   records the purchase against the buyer's email in `unposed_access` and emails them a sign-in link.
+   Subject line starts with `PROMPT PACK ACCESS`. A 100%-off code completes with `amount_total: 0`
+   and `payment_status: no_payment_required`; that still grants the main pack and any add-on.
 2. **Sign in.** `/members` asks for an email. `api/unposed-login.js` emails a one-time link
    (30 minutes, single use, throttled). The token rides in the URL fragment so mail scanners
    can't burn it. `/members/verify` swaps it for a signed, HttpOnly, 30-day cookie.
@@ -22,7 +25,7 @@ reveals whether an email has bought.
 |---|---|
 | `src/members/` | The app (React). Separate Vite entry at `members/index.html`. |
 | `api/unposed-*.js`, `api/_lib/unposed.js` | Sign-in, session, pack, profile, waitlist, checkout. |
-| `api/stripe-webhook.js` | Grants access after payment and sends the welcome email. |
+| `api/stripe-webhook.js` | Grants access after checkout (including a $0 promotion code) and sends the welcome email. |
 | `api/_data/unposed.enc.js` | The prompt text, AES-256-GCM encrypted. This repo is public, so the readable prompts are never committed. |
 | `public/unposed/NNN.webp` | The photos. Public files (they're marketing). File number = prompt number. |
 | `supabase/migrations/007_unposed.sql` | Tables in the shared **myiprefinery** project, all prefixed `unposed_`, RLS on, no public policies. |
@@ -46,8 +49,9 @@ Vercel env vars (Production): `UNPOSED_DATA_KEY`, `UNPOSED_SESSION_SECRET`, `UNP
 `STRIPE_WEBHOOK_SECRET`, `SITE_URL`. See `.env.example`.
 
 Stripe: add a webhook endpoint `https://herexe.com/api/stripe-webhook` for `checkout.session.completed`
-and `checkout.session.async_payment_succeeded`. If you sell through a Payment Link, set metadata
-`product_id` = `unposed` on the link, or the webhook will ignore the payment.
+and `checkout.session.async_payment_succeeded`. Checkout does not need `STRIPE_PRICE_*` env vars; the
+live Price IDs are the defaults in `api/_lib/unposed.js`. If you sell through a Payment Link, set metadata
+`product_id` to `unposed` or `boss` on the link, or the webhook will ignore the payment.
 
 ## Ethics notes
 

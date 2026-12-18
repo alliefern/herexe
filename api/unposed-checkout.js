@@ -1,7 +1,8 @@
 // POST /api/unposed-checkout { productId, addons? } — creates an embedded Stripe Checkout Session. Returns { clientSecret }.
 // Works signed in or out: signed in, the email is prefilled; signed out, Stripe asks for it and the webhook grants the pack to that email.
-// Prices come from the server (PRODUCTS / ADDONS), never the browser. Set STRIPE_PRICE_UNPOSED to use a saved Stripe Price instead.
-import { json, ready, sameOrigin, sessionEmail, owns, PRODUCTS, ADDONS } from './_lib/unposed.js'
+// Line items are saved Stripe Prices (see stripePrice). The browser never sends an amount.
+// allow_promotion_codes shows the promo box. A 100%-off code can bring the total to $0; the webhook still grants the packs.
+import { json, ready, sameOrigin, sessionEmail, owns, PRODUCTS, ADDONS, stripePrice } from './_lib/unposed.js'
 import { stripe, siteUrl } from './_lib/clients.js'
 
 export async function POST(request) {
@@ -19,21 +20,25 @@ export async function POST(request) {
   // Never sell someone a pack they already own (signed in): drop it from the cart.
   if (email) adds = (await Promise.all(adds.map(async (a) => ((await owns(email, a.id)) ? null : a)))).filter(Boolean)
 
-  const price = p.id === 'unposed' ? process.env.STRIPE_PRICE_UNPOSED : undefined
-  const money = (x, name) => ({
-    price_data: { currency: x.currency, unit_amount: x.cents, product_data: { name, description: x.blurb } },
-    quantity: 1,
-  })
-  const lines = [price ? { price, quantity: 1 } : money(p, `${p.title} prompt pack`), ...adds.map((a) => money(a, a.title))]
+  // Main pack uses its $10 price. Each cross-sell uses that pack's $5 add-on price, so a coupon
+  // scoped to the product applies to both the full purchase and the add-on.
+  const line = (id, addon) => {
+    const price = stripePrice(id, addon)
+    if (!price) throw new Error('missing price')
+    return { price, quantity: 1 }
+  }
+  const lines = [line(p.id, false), ...adds.map((a) => line(a.id, true))]
   const meta = { product_id: p.id, ...(adds.length ? { addons: adds.map((a) => a.id).join(',') } : {}), ...(email ? { email } : {}) }
   try {
     const session = await stripe().checkout.sessions.create({
       ui_mode: 'embedded_page',
       mode: 'payment',
       line_items: lines,
+      allow_promotion_codes: true,
       ...(email ? { customer_email: email } : {}),
       metadata: meta,
-      payment_intent_data: { metadata: meta },
+      // Session metadata is what fulfillment reads. A 100%-off code completes with amount_total 0
+      // and no PaymentIntent, so payment_intent_data is left off (it only applies when Stripe creates one).
       return_url: `${siteUrl()}/${p.id}?bought=1&session_id={CHECKOUT_SESSION_ID}`,
     })
     return json({ clientSecret: session.client_secret })
