@@ -10,10 +10,21 @@ export { db }
 export const PRODUCTS = {
   unposed: { id: 'unposed', title: 'UNPOSED', cents: 900, currency: 'usd', blurb: '59 photo prompts, each with its photo.' },
 }
-// Optional "add to this sale" items shown on /unposed. Empty until Allie picks one, then the row goes live.
-// Example: boss: { id: 'boss', title: 'SHE’S THE BOSS', cents: 0 /* price */, currency: 'usd', blurb: 'A girlboss aesthetic prompt pack.', images: ['/unposed/boss-1.webp', '/unposed/boss-2.webp', '/unposed/boss-3.webp'] }
-// NOTE: add-ons are charged at checkout; delivering the pack itself also needs a members-area product (stripe-webhook grants PRODUCTS only).
-export const ADDONS = {}
+// Optional "add to this sale" items offered on /unposed after the main button.
+// An add-on is only sellable when live is true, because buying it must unlock something. SHE'S THE BOSS isn't delivered
+// from the members area yet, so it stays off until UNPOSED_ADDON_BOSS=1 is set (do that once the pack is deliverable).
+export const ADDONS = {
+  boss: {
+    id: 'boss',
+    title: 'SHE’S THE BOSS',
+    cents: 500,
+    regularCents: 1000,
+    currency: 'usd',
+    blurb: 'A girlboss aesthetic prompt pack.',
+    images: [], // e.g. ['/unposed/boss-1.webp', '/unposed/boss-2.webp', '/unposed/boss-3.webp']
+    get live() { return process.env.UNPOSED_ADDON_BOSS === '1' },
+  },
+}
 export const COOKIE = 'unposed_session'
 const SESSION_DAYS = 30
 const LINK_MINUTES = 30

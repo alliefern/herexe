@@ -15,7 +15,7 @@ export async function POST(request) {
   if (!p) return json({ error: 'That one isn’t on sale.' }, 400)
   if (email && (await owns(email, p.id))) return json({ error: 'You already own this one. Open it from your products.' }, 409)
 
-  const adds = [...new Set(Array.isArray(body.addons) ? body.addons : [])].map((id) => ADDONS[id]).filter(Boolean)
+  const adds = [...new Set(Array.isArray(body.addons) ? body.addons : [])].map((id) => ADDONS[id]).filter((a) => a && a.live)
 
   const price = process.env.STRIPE_PRICE_UNPOSED
   const money = (x, name) => ({

@@ -86,35 +86,38 @@
 
         <main class="offer">
           <p class="done" id="done" role="status" hidden>You're in. Check your email for the link (subject: PROMPT PACK ACCESS), then open it to see your prompts.</p>
-          <p class="eyebrow">PROMPT PACK</p>
-          <h1><span class="disp">UNPOSED:</span> <span class="disp pop">The Candid Prompt Collection</span> <span class="from">from Her.exe</span></h1>
-          <p class="lede">59 image prompts. Every one comes with the photo it made.</p>
 
-          <div class="addons" id="addons" aria-label="Add-ons">
-            <p class="eyebrow">ADD TO THIS SALE</p>
-            <div id="addon-list">
-              <div class="add soon">
-                <div class="add-top">
-                  <input type="checkbox" disabled />
-                  <span class="add-name">SHE'S THE BOSS</span>
-                  <span class="add-note">Coming soon</span>
-                </div>
-                <p class="add-blurb">A girlboss aesthetic prompt pack.</p>
-                <div class="add-imgs"><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
-              </div>
+          <!-- 1. the pack -->
+          <section class="step" data-step="info">
+            <p class="eyebrow">PROMPT PACK</p>
+            <h1><span class="disp">UNPOSED:</span> <span class="disp pop">The Candid Prompt Collection</span> <span class="from">from Her.exe</span></h1>
+            <div class="stats">
+              <p class="stat"><span class="big disp">59</span><span class="lab">PROMPTS</span></p>
+              <p class="stat"><span class="big disp pop">$9</span><span class="lab">ONCE. YOURS TO KEEP.</span></p>
             </div>
-          </div>
-
-          <div class="buy" id="buy-box">
-            <a class="cta" id="buy" href="/members">SHOW ME THE PROMPTS!</a>
+            <p class="lede">Every prompt comes with the photo it made.</p>
+            <a class="cta" id="buy" href="/members">SNAG THE COLLECTION FOR $9</a>
             <p class="msg" id="msg" role="alert" hidden></p>
-            <p class="price"><span class="disp">$9</span> once. Yours to keep.</p>
-          </div>
+          </section>
 
-          <div class="co" id="co" hidden>
+          <!-- 2. the add-on -->
+          <section class="step" data-step="offer" hidden>
+            <p class="eyebrow">ONE MORE THING</p>
+            <h2 class="disp offer-h" id="offer-title">SHE'S THE BOSS</h2>
+            <p class="offer-sub" id="offer-blurb">A girlboss aesthetic prompt pack.</p>
+            <div class="add-imgs" id="offer-imgs"><span class="slot"></span><span class="slot"></span><span class="slot"></span></div>
+            <p class="offer-price"><span class="was" id="offer-was">$10</span> <span class="disp pop" id="offer-now">$5</span></p>
+            <a class="cta" id="add-yes" href="#">ADD SHE'S THE BOSS FOR ONLY $5</a>
+            <button class="skip" id="add-no" type="button">NO THANKS</button>
+            <p class="note" id="offer-note" hidden></p>
+          </section>
+
+          <!-- 3. checkout -->
+          <section class="step co" data-step="checkout" hidden>
             <button class="back" id="back" type="button">&larr; BACK</button>
+            <p class="summary" id="summary"></p>
             <div id="checkout"></div>
-          </div>
+          </section>
         </main>
       </aside>
     </div>
