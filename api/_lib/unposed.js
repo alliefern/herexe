@@ -5,14 +5,19 @@ import { createHmac, createHash, randomBytes, timingSafeEqual, createDecipheriv 
 import { db, configured } from './collab.js'
 import { siteUrl } from './clients.js'
 import ENC from '../_data/unposed.enc.js'
+import BOSS_ENC from '../_data/boss.enc.js'
 
 export { db }
 export const PRODUCTS = {
-  unposed: { id: 'unposed', title: 'UNPOSED', cents: 1000, currency: 'usd', blurb: '59 photo prompts, each with its photo.' },
+  unposed: { id: 'unposed', title: 'UNPOSED', cents: 1000, currency: 'usd', blurb: '59 photo prompts, each with its photo.', sellable: true },
+  // SHE'S THE BOSS is delivered from the members area but not sold on its own yet. It unlocks as a $5 add-on
+  // (webhook reads metadata.addons) once UNPOSED_ADDON_BOSS=1 is set, or by a manual access row.
+  boss: { id: 'boss', title: 'SHE’S THE BOSS', cents: 1000, currency: 'usd', blurb: '60 corporate-fashion photo prompts, each with its photo.', sellable: false },
 }
+const ENCS = { unposed: ENC, boss: BOSS_ENC }
 // Optional "add to this sale" items offered on /unposed after the main button.
-// An add-on is only sellable when live is true, because buying it must unlock something. SHE'S THE BOSS isn't delivered
-// from the members area yet, so it stays off until UNPOSED_ADDON_BOSS=1 is set (do that once the pack is deliverable).
+// An add-on is only sellable when live is true. SHE'S THE BOSS is now deliverable from the members area (the webhook
+// unlocks it), but the offer stays off until UNPOSED_ADDON_BOSS=1 is set, because that makes a paid offer live.
 export const ADDONS = {
   boss: {
     id: 'boss',
@@ -115,18 +120,18 @@ export async function owns(email, productId) {
 }
 
 // ── the paid prompt text (AES-256-GCM, decrypted only on the server) ─────────────────
-let cache
-export function pack() {
-  if (cache) return cache
-  const buf = Buffer.from(ENC, 'base64')
+const cache = {}
+export function pack(id = 'unposed') {
+  if (cache[id]) return cache[id]
+  const buf = Buffer.from(ENCS[id], 'base64')
   const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.UNPOSED_DATA_KEY, 'base64'), buf.subarray(0, 12))
   d.setAuthTag(buf.subarray(12, 28))
-  cache = JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8'))
-  return cache
+  cache[id] = JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8'))
+  return cache[id]
 }
-export const packCount = () => {
+export const packCount = (id = 'unposed') => {
   try {
-    return pack().length
+    return pack(id).length
   } catch {
     return 0
   }

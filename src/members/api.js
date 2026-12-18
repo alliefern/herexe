@@ -18,7 +18,7 @@ async function call(path, body) {
 }
 
 const demo = {
-  me: { email: 'demo@example.com', characters: [], active: null, sound: true, owned: ['unposed'], waitlist: [], counts: { unposed: 6 }, prices: { unposed: 1000 } },
+  me: { email: 'demo@example.com', characters: [], active: null, sound: true, owned: ['unposed'], waitlist: [], counts: { unposed: 6, boss: 60 }, prices: { unposed: 1000, boss: 1000 } },
   prompts: [3, 7, 13, 17, 19, 20].map((n, i) => ({
     n, title: ['GIVE ME A SECOND', 'DEMO TWO', 'DEMO THREE', 'DEMO FOUR', 'DEMO FIVE', 'DEMO SIX'][i],
     vibe: 'Demo text, not a real prompt.', tags: i % 2 ? ['NIGHT', 'HEELS'] : ['HEELS', 'OUTDOORS'], image: `unposed/${String(n).padStart(3, '0')}.webp`,
@@ -28,7 +28,7 @@ const demo = {
 
 export const api = {
   me: () => (DEMO ? Promise.resolve({ ok: true, status: 200, data: demo.me }) : call('/api/unposed-me')),
-  pack: () => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { prompts: demo.prompts } }) : call('/api/unposed-pack?id=unposed')),
+  pack: (id = 'unposed') => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { prompts: demo.prompts } }) : call('/api/unposed-pack?id=' + encodeURIComponent(id))),
   login: (email) => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { ok: true } }) : call('/api/unposed-login', { email })),
   verify: (token) => call('/api/unposed-verify', { token }),
   logout: () => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-logout', {})),

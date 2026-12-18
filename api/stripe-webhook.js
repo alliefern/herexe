@@ -25,16 +25,21 @@ export async function POST(request) {
   const email = normEmail(s.customer_details?.email || s.customer_email || s.metadata?.email)
   if (!email) return json({ error: 'No email on the session' }, 400)
 
+  // The main pack, plus any add-on packs bought in the same checkout (metadata.addons = "boss,..."). Only packs we
+  // actually deliver are granted. An add-on was paid for in this session, so it unlocks whether or not the offer is still live.
+  const addonIds = String(s.metadata?.addons || '').split(',').map((x) => x.trim()).filter((x) => PRODUCTS[x] && x !== product.id)
+  const grants = [product, ...addonIds.map((x) => PRODUCTS[x])]
   const { data, error } = await db()
     .from('unposed_access')
-    .upsert({ email, product_id: product.id, source: 'stripe', reference: s.id }, { onConflict: 'email,product_id', ignoreDuplicates: true })
-    .select('email')
+    .upsert(grants.map((g) => ({ email, product_id: g.id, source: 'stripe', reference: s.id })), { onConflict: 'email,product_id', ignoreDuplicates: true })
+    .select('product_id')
   if (error) return json({ error: error.message }, 500) // Stripe retries
 
-  // Only email when this is a brand-new grant, so retries and duplicate events never double-send.
+  // Only email when something is newly granted, so retries and duplicate events never double-send.
   if (data?.length) {
+    const titles = grants.filter((g) => data.some((r) => r.product_id === g.id)).map((g) => g.title)
     try {
-      await sendWelcomeEmail(email, await makeLoginLink(email), product.title)
+      await sendWelcomeEmail(email, await makeLoginLink(email), titles.join(' + '))
     } catch {
       /* access is granted; they can always request a link from /members */
     }
