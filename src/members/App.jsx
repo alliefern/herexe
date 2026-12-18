@@ -537,16 +537,8 @@ function Members() {
     save({ chars: left, active: nx ? nx.id : null })
   }
 
-  const buy = async () => {
-    setBuying(true)
-    setBuyErr('')
-    const r = await api.checkout('unposed')
-    if (r.ok && r.data.url) window.location.assign(r.data.url)
-    else {
-      setBuying(false)
-      setBuyErr(r.data?.error || 'Checkout didn’t open. Try again in a sec.')
-    }
-  }
+  // Buying happens on the sales page, so there's one place to land and one checkout.
+  const buy = () => window.location.assign('/unposed')
 
   const wait = async () => {
     const on = !me.waitlist.includes('pack-02')

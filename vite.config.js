@@ -30,6 +30,7 @@ export default defineConfig({
         main: resolve(import.meta.dirname, 'index.html'),
         members: resolve(import.meta.dirname, 'members/index.html'),
         collab: resolve(import.meta.dirname, 'collab/index.html'),
+        unposed: resolve(import.meta.dirname, 'unposed/index.html'),
       },
     },
   },
