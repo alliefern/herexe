@@ -18,7 +18,7 @@ async function call(path, body) {
 }
 
 const demo = {
-  me: { email: 'demo@example.com', characters: [], active: null, sound: true, owned: ['unposed'], waitlist: [], counts: { unposed: 6 }, prices: { unposed: 900 } },
+  me: { email: 'demo@example.com', characters: [], active: null, sound: true, owned: ['unposed'], waitlist: [], counts: { unposed: 6 }, prices: { unposed: 1000 } },
   prompts: [3, 7, 13, 17, 19, 20].map((n, i) => ({
     n, title: ['GIVE ME A SECOND', 'DEMO TWO', 'DEMO THREE', 'DEMO FOUR', 'DEMO FIVE', 'DEMO SIX'][i],
     vibe: 'Demo text, not a real prompt.', tags: i % 2 ? ['NIGHT', 'HEELS'] : ['HEELS', 'OUTDOORS'], image: `unposed/${String(n).padStart(3, '0')}.webp`,
