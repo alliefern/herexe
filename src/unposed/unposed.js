@@ -31,6 +31,7 @@ const show = (name) => {
   step = name
   for (const el of document.querySelectorAll('.step')) el.hidden = el.dataset.step !== name
   panel.classList.toggle('paying', name === 'checkout')
+  panel.classList.toggle('offering', name === 'offer')
   panel.scrollTo({ top: 0 })
 }
 const killCheckout = () => { if (checkout) { try { checkout.destroy() } catch {} checkout = null } }
@@ -49,7 +50,8 @@ const buildViewer = (images, title) => {
     im.width = 864; im.height = 1080; im.decoding = 'async'; if (i > 1) im.loading = 'lazy'
     track.append(im)
   })
-  const at = () => (track.clientWidth ? Math.round(track.scrollLeft / track.clientWidth) : 0)
+  const step = () => (track.children[1] ? track.children[1].offsetLeft - track.children[0].offsetLeft : 0)
+  const at = () => (step() ? Math.round(track.scrollLeft / step()) : 0)
   const sync = () => {
     const i = Math.min(images.length - 1, Math.max(0, at()))
     $('v-count').textContent = (i + 1) + ' / ' + images.length
@@ -57,7 +59,7 @@ const buildViewer = (images, title) => {
   }
   const go = (d) => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    track.scrollTo({ left: (at() + d) * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
+    track.scrollTo({ left: (at() + d) * step(), behavior: reduce ? 'auto' : 'smooth' })
   }
   track.onscroll = sync
   $('v-prev').onclick = () => go(-1)
