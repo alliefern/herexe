@@ -121,7 +121,7 @@ function Login({ email, setEmail, busy, err, onSend }) {
             <button type="submit" disabled={busy} className="solid" style={{ alignSelf: 'flex-start', padding: '16px 28px', fontSize: 13 }}>{busy ? 'SENDING…' : 'SEND ME THE LINK →'}</button>
           </form>
         </div>
-        <p style={{ margin: 0, fontSize: 12, color: '#a3a3a3' }}>The link lasts 30 minutes. Can't see it? Check spam. It's shy. New here? Use any email and you can buy UNPOSED once you're in.</p>
+        <p style={{ margin: 0, fontSize: 12, color: '#a3a3a3' }}>The link lasts 30 minutes. Can't see it? Check spam. It's shy. New here? Use any email and you can buy a pack once you're in.</p>
       </section>
       <section className="lg-img">
         <img className="cover" style={{ objectPosition: '50% 30%' }} src="/unposed/hero-login.webp" alt="" />

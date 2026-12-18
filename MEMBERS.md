@@ -1,6 +1,6 @@
-# her.exe members area (UNPOSED)
+# her.exe members area
 
-Lives at **herexe.com/members**. One product today: **UNPOSED**, 59 photo prompts, $9.
+Lives at **herexe.com/members**. A home for every prompt pack. Today there is one pack, **UNPOSED** (59 photo prompts, $9), with more to come.
 There is no password. Buyers sign in with an email link.
 
 ## How it works
