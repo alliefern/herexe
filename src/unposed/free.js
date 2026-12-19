@@ -2,16 +2,16 @@
 const $ = (id) => document.getElementById(id)
 const PRODUCT = document.body.dataset.product || 'frostbite'
 
-// Drop the finished photos in here (served from /public/frostbite/) and the rows fill themselves, alternating between the two.
-// Empty = frosted placeholders, so the page already works while the photos are being made.
-const PHOTOS = [] // e.g. ['/frostbite/001.webp', '/frostbite/002.webp', ...]
+// The 36 photos live in /public/frostbite/001.webp to 036.webp. The rows fill themselves, alternating between the two.
+// Empty list = dark placeholder tiles.
+const PHOTOS = Array.from({ length: 36 }, (_, i) => `/frostbite/${String(i + 1).padStart(3, '0')}.webp`)
 
 const items = (list) => (list.length ? list : Array.from({ length: 8 }, () => null))
 const tile = (src, i, hidden) => {
   let el
   if (src) {
     el = document.createElement('img')
-    el.src = src; el.alt = ''; el.width = 900; el.height = 1200; el.decoding = 'async'; el.loading = 'lazy'
+    el.src = src; el.alt = ''; el.width = 640; el.height = 800; el.decoding = 'async'
   } else {
     el = document.createElement('div')
     el.innerHTML = '<span>PHOTO SOON</span>'

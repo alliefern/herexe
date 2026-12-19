@@ -159,10 +159,7 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 .mc svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 
-/* FROSTBITE (free pack) card: icy placeholder fan until its photos exist; no gold pulse, no lift */
-.pk-frost.pk-live:hover{border-color:#8fdcff;animation:none}
-.fan-frost{display:block}
-.fan-frost .ice{position:absolute;top:0;height:100%;width:62%;border:1px solid rgba(255,255,255,.8)}
-.fan-frost .ice0{left:6%;background:linear-gradient(155deg,#fff 0%,#d8efff 52%,#a9dcff 100%);z-index:10}
-.fan-frost .ice1{right:6%;background:linear-gradient(200deg,#f4fbff 0%,#bfe3ff 55%,#7cc4f5 100%);z-index:9}
-.pk-frost .pk-t{color:#bfe8ff}
+/* FROSTBITE (free pack) card: ice-blue accent instead of gold; same photo fan as the other packs */
+.pk-frost.pk-live:hover{border-color:#9edcff;animation:none}
+.pk-frost.pk-live:hover .pbtn{background:#9edcff;color:#000;border-color:#9edcff}
+.pk-frost .pk-t{color:#9edcff}

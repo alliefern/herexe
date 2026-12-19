@@ -12,6 +12,10 @@ const FIELDS = [
   { key: 'unique', q: 'Do they have anything unique about them that has to be maintained?', hint: 'Freckles, a scar, a tattoo. Anything that must stay the same.', ph: 'Light freckles across the nose, a small beauty mark above the lip', multi: true },
 ]
 const PRODUCT_TITLES = { unposed: 'Unposed', boss: 'She’s the Boss', frostbite: 'Frostbite' }
+// A line of how-to under a pack's title (shown only where listed).
+const PACK_NOTES = {
+  frostbite: 'Upload your identity photo as Image 1. Copy from “Create” through the aspect ratio for one photograph. Use the same identity photo for the lift series (05–07), sunny knitwear pair (13–14), getting-ready sequence (18–19), ruched dress pair (28–29) and resort pair (34–35).',
+}
 const PRICE = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0)
 const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID().slice(0, 12) : Date.now().toString(36))
 
@@ -379,7 +383,10 @@ function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
         {showFrost && (
           <div className="pk pk-live pk-frost" onClick={frostOpen ? () => onOpen('frostbite') : frostOwned ? undefined : () => window.location.assign('/frostbite')}>
             {frostOwned && <span className="own">OWNED</span>}
-            <div className="fan fan-frost" aria-hidden="true"><span className="ice ice0" /><span className="ice ice1" /></div>
+            <div className="fan">
+              <img className="fl fl0" style={{ zIndex: 10 }} src="/frostbite/009.webp" alt="" />
+              <img className="fl fl1" style={{ zIndex: 9 }} src="/frostbite/003.webp" alt="" />
+            </div>
             <div className="pk-t">🩵 Frostbite 🩵</div>
             <div className="pk-m"><span>{counts.frostbite > 0 ? `${counts.frostbite} prompts · FREE` : 'FREE · prompts dropping soon'}</span><MemberCount n={me.members?.frostbite} /></div>
             <div className="pk-d">The free pack. Photo prompts, each with its photo.</div>
@@ -416,6 +423,7 @@ function Gallery({ product, prompts, err, loading, active, filter, setFilter, co
       <section className="stack" style={{ padding: '20px var(--gx) 24px', gap: 12 }}>
         <button type="button" className="lnk" onClick={onLibrary} style={{ alignSelf: 'flex-start', padding: '14px 18px 14px 0', position: 'relative', zIndex: 3 }}>← YOUR PRODUCTS</button>
         <h1 className="disp" style={{ margin: 0, fontSize: product === 'boss' ? 'clamp(40px,8.6vw,124px)' : 'clamp(52px,13.9vw,200px)', lineHeight: 0.85 }}>{PRODUCT_TITLES[product]}</h1>
+        {PACK_NOTES[product] && <p style={{ margin: '6px 0 0', maxWidth: 720, fontSize: 14, lineHeight: 1.55, color: '#a3a3a3' }}>{PACK_NOTES[product]}</p>}
       </section>
 
       <section style={{ position: 'sticky', top: 0, zIndex: 20, background: '#000', borderTop: '1px solid #fff', borderBottom: '1px solid #2e2e2e' }}>
