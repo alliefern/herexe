@@ -35,4 +35,5 @@ export const api = {
   profile: (p) => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-profile', p)),
   waitlist: (productId, on) => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-waitlist', { productId, on })),
   checkout: (productId) => call('/api/unposed-checkout', { productId }),
+  loveNote: (message) => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { ok: true } }) : call('/api/unposed-love-note', { message })),
 }

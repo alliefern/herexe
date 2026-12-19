@@ -186,6 +186,71 @@ function Preview({ form, big }) {
   )
 }
 
+// A small letter-with-a-heart tab stuck to the right edge. Opens a little box to leave Allie a note.
+function LoveNote({ email }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [sent, setSent] = useState(false)
+  const box = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => e.key === 'Escape' && setOpen(false)
+    const onDown = (e) => {
+      if (box.current && !box.current.contains(e.target)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onDown)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onDown)
+    }
+  }, [open])
+  const send = async (e) => {
+    e.preventDefault()
+    if (busy || !text.trim()) return
+    setBusy(true)
+    setErr('')
+    const r = await api.loveNote(text)
+    setBusy(false)
+    if (r.ok) {
+      setSent(true)
+      setText('')
+    } else setErr(r.data?.error === 'signed_out' ? 'Your session ended. Sign in again.' : r.data?.error || 'Couldn’t send that. Try again.')
+  }
+  return (
+    <div className="ln" ref={box}>
+      {open && (
+        <div className="ln-card" role="dialog" aria-label="Leave a love note">
+          {sent ? (
+            <>
+              <div className="ln-h">Sent. Thank you.</div>
+              <p className="ln-p">Allie will read it.</p>
+              <button type="button" className="ln-b" onClick={() => { setSent(false); setOpen(false) }}>CLOSE</button>
+            </>
+          ) : (
+            <form onSubmit={send}>
+              <div className="ln-h">Leave a love note</div>
+              <textarea className="ln-t" value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} rows={4} maxLength={600} placeholder="Say something nice, or tell me what you want next…" aria-label="Your message" />
+              <p className="ln-p">Goes to Allie with your email ({email}). {text.length}/600</p>
+              {err && <p className="ln-e" role="alert">{err}</p>}
+              <button type="submit" className="ln-b" disabled={busy || !text.trim()}>{busy ? 'SENDING…' : 'SEND'}</button>
+            </form>
+          )}
+        </div>
+      )}
+      <button type="button" className="ln-tab" onClick={() => { setOpen(!open); setSent(false) }} aria-label="Leave a love note" aria-expanded={open}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="2.5" y="5" width="19" height="14" rx="1.5" />
+          <path d="M3 6.5l9 6.5 9-6.5" />
+          <path className="ln-heart" d="M12 18.2c-1.9-1.4-3-2.4-3-3.6a1.7 1.7 0 013-1 1.7 1.7 0 013 1c0 1.2-1.1 2.2-3 3.6z" fill="#ff2e93" stroke="#ff2e93" strokeWidth="0.6" />
+        </svg>
+      </button>
+    </div>
+  )
+}
+
 function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
   const owned = me.owned.includes('unposed')
   const price = PRICE(me.prices.unposed)
@@ -572,6 +637,7 @@ function Members() {
             onCustomize={() => openDrawer(false)} onLibrary={() => go('library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
             onNew={() => openDrawer(true)} onEdit={() => openDrawer(false)} tickFn={tickFn} />
         )}
+        {showNav && <LoveNote email={me.email} />}
         {drawer && (
           <Drawer chars={chars} editId={editId} form={form} setForm={setForm} onClose={() => setDrawer(false)} onSave={saveChar} onDelete={deleteChar}
             onNew={() => { setEditId(null); setForm(BLANK) }}
