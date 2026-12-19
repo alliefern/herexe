@@ -251,6 +251,17 @@ function LoveNote({ email }) {
   )
 }
 
+const HEAD_D = 'M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'
+function MemberCount({ n }) {
+  if (n == null) return null
+  return (
+    <span className="mc" title={n + (n === 1 ? ' member' : ' members')} aria-label={n + (n === 1 ? ' member' : ' members')}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={HEAD_D} /></svg>
+      {n}
+    </span>
+  )
+}
+
 function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
   const owned = me.owned.includes('unposed')
   const price = PRICE(me.prices.unposed)
@@ -268,7 +279,7 @@ function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
             <img className="fl fl1" style={{ zIndex: 9 }} src="/unposed/013.webp" alt="" />
           </div>
           <div className="pk-t">Unposed</div>
-          <div className="pk-m">{counts.unposed} prompts{owned ? '' : ' · ' + price}</div>
+          <div className="pk-m"><span>{counts.unposed} prompts{owned ? '' : ' · ' + price}</span><MemberCount n={me.members?.unposed} /></div>
           <div className="pk-d">Candid, caught-mid-moment photo prompts, each with its photo.</div>
           <button type="button" className="pbtn pb-open" disabled={buying}>{owned ? 'OPEN COLLECTION' : buying ? 'OPENING CHECKOUT…' : 'BUY COLLECTION · ' + price}</button>
         </div>
@@ -279,7 +290,7 @@ function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
             <img className="fl fl1" style={{ zIndex: 9 }} src="/boss/012.webp" alt="" />
           </div>
           <div className="pk-t">She’s the Boss</div>
-          <div className="pk-m">{counts.boss} prompts{boss ? '' : ' · ' + PRICE(me.prices.boss)}</div>
+          <div className="pk-m"><span>{counts.boss} prompts{boss ? '' : ' · ' + PRICE(me.prices.boss)}</span><MemberCount n={me.members?.boss} /></div>
           <div className="pk-d">Corporate-fashion photo prompts, each with its photo.</div>
           <button type="button" className="pbtn pb-open">{boss ? 'OPEN COLLECTION' : 'BUY COLLECTION · ' + PRICE(me.prices.boss)}</button>
         </div>
