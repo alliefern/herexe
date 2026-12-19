@@ -11,7 +11,7 @@ const FIELDS = [
   { key: 'traits', q: 'What are some defining characteristics of your character?', hint: 'Face, build, vibe.', ph: 'Tall, strong brows, dry sense of humor', multi: true },
   { key: 'unique', q: 'Do they have anything unique about them that has to be maintained?', hint: 'Freckles, a scar, a tattoo. Anything that must stay the same.', ph: 'Light freckles across the nose, a small beauty mark above the lip', multi: true },
 ]
-const PRODUCT_TITLES = { unposed: 'Unposed', boss: 'She’s the Boss' }
+const PRODUCT_TITLES = { unposed: 'Unposed', boss: 'She’s the Boss', frostbite: 'Frostbite' }
 const PRICE = (c) => '$' + (c / 100).toFixed(c % 100 ? 2 : 0)
 const newId = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID().slice(0, 12) : Date.now().toString(36))
 
@@ -344,6 +344,10 @@ function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
   const owned = me.owned.includes('unposed')
   const price = PRICE(me.prices.unposed)
   const boss = me.owned.includes('boss')
+  // FROSTBITE (free): invisible until it has prompts, unless this member already claimed it.
+  const frostOwned = me.owned.includes('frostbite')
+  const frostOpen = frostOwned && counts.frostbite > 0
+  const showFrost = counts.frostbite > 0 || frostOwned
   return (
     <main className="stack" style={{ flex: 1, overflowX: 'clip', padding: 'clamp(20px,2.6vw,40px) var(--gx) 96px', gap: 'clamp(16px,2vw,28px)' }}>
       <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(44px,min(8.9vw,10vh),104px)', lineHeight: 1 }}>Your products</h1>
@@ -372,6 +376,16 @@ function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
           <div className="pk-d">Corporate-fashion photo prompts, each with its photo.</div>
           <button type="button" className="pbtn pb-open">{boss ? 'OPEN COLLECTION' : 'BUY COLLECTION · ' + PRICE(me.prices.boss)}</button>
         </div>
+        {showFrost && (
+          <div className="pk pk-live pk-frost" onClick={frostOpen ? () => onOpen('frostbite') : frostOwned ? undefined : () => window.location.assign('/frostbite')}>
+            {frostOwned && <span className="own">OWNED</span>}
+            <div className="fan fan-frost" aria-hidden="true"><span className="ice ice0" /><span className="ice ice1" /></div>
+            <div className="pk-t">🩵 Frostbite 🩵</div>
+            <div className="pk-m"><span>{counts.frostbite > 0 ? `${counts.frostbite} prompts · FREE` : 'FREE · prompts dropping soon'}</span><MemberCount n={me.members?.frostbite} /></div>
+            <div className="pk-d">The free pack. Photo prompts, each with its photo.</div>
+            <button type="button" className="pbtn pb-open">{frostOpen ? 'OPEN COLLECTION' : frostOwned ? 'DROPPING SOON' : 'GET IT FREE'}</button>
+          </div>
+        )}
       </div>
     </main>
   )

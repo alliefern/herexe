@@ -6,13 +6,16 @@ import { db, configured } from './collab.js'
 import { siteUrl } from './clients.js'
 import ENC from '../_data/unposed.enc.js'
 import BOSS_ENC from '../_data/boss.enc.js'
+import FROSTBITE_ENC from '../_data/frostbite.enc.js'
 
 export { db }
 export const PRODUCTS = {
   unposed: { id: 'unposed', title: 'UNPOSED', cents: 1000, currency: 'usd', blurb: '59 photo prompts, each with its photo.', sellable: true },
   boss: { id: 'boss', title: 'SHE’S THE BOSS', cents: 1000, currency: 'usd', blurb: '60 corporate-fashion photo prompts, each with its photo.', sellable: true },
+  // Free pack: no checkout. People claim it with their email (api/unposed-free.js) and open it from their sign-in link.
+  frostbite: { id: 'frostbite', title: 'FROSTBITE', cents: 0, currency: 'usd', blurb: 'A free photo prompt pack.', sellable: false, free: true },
 }
-const ENCS = { unposed: ENC, boss: BOSS_ENC }
+const ENCS = { unposed: ENC, boss: BOSS_ENC, frostbite: FROSTBITE_ENC }
 // Optional "add to this sale" items offered on /unposed after the main button.
 // An add-on is only sellable when live is true. Buying one unlocks it through the webhook (metadata.addons).
 // Each pack is the other's $5 upsell: UPSELL[productOnSalePage] = the add-on id offered after the main button.
@@ -157,6 +160,7 @@ export async function owns(email, productId) {
 const cache = {}
 export function pack(id = 'unposed') {
   if (cache[id]) return cache[id]
+  if (!ENCS[id]) return [] // a pack with no prompts yet
   const buf = Buffer.from(ENCS[id], 'base64')
   const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.UNPOSED_DATA_KEY, 'base64'), buf.subarray(0, 12))
   d.setAuthTag(buf.subarray(12, 28))
@@ -237,5 +241,36 @@ Questions? Reply to this email and it comes to Allie.`
 ${button(link, 'OPEN MY PROMPTS →')}
 <p style="margin:0 0 10px;font:14px/1.55 ${sans};color:#d4d4d4"><b>Next time:</b> go to <a href="${esc(siteUrl())}/members" style="color:#8a95ff">herexe.com/members</a>, enter this email, and we'll send a fresh link. No password, ever.</p>
 <p style="margin:0;font:13px/1.55 ${sans};color:#a3a3a3">That button works once and lasts 30 minutes.</p>`)
+  return send({ to, subject, text, html })
+}
+
+// FROSTBITE (free pack) access email. Subject is deliberately plain so people can find it: FROSTBITE PROMPTS ACCESS.
+export function sendFreePackEmail(to, link, title = 'FROSTBITE') {
+  const subject = `${title} PROMPTS ACCESS`
+  const text = `${title} PROMPTS ACCESS
+
+Here's your link to open ${title}:
+${link}
+
+It works once and lasts 30 minutes. No password, ever. After today, go to herexe.com/members, enter this email and we'll send a fresh link.
+
+What happens when you open it: you'll also join the her.exe prompts email list, so you hear about new prompt drops. You can unsubscribe in one click from any email we send.
+
+Didn't ask for this? Ignore it. Nothing happens unless you tap the link, and you won't be added to anything.
+
+Questions? Reply to this email and it comes to Allie.`
+  const ice = "background:#eaf6ff;color:#0a2540"
+  const html = `<!doctype html><html><body style="margin:0;${ice};font-family:${sans}">
+<div style="max-width:520px;margin:0 auto;padding:44px 26px">
+<p style="margin:0 0 34px;font:italic 400 30px Georgia,'Times New Roman',serif;color:#0a2540">her.exe</p>
+<p style="margin:0 0 10px;font:700 11px ${sans};letter-spacing:.22em;color:#3d6a8c">${esc(title)} PROMPTS ACCESS</p>
+<h1 style="margin:0 0 14px;font:400 52px/1 Impact,'Arial Narrow',sans-serif;letter-spacing:.01em;text-transform:uppercase;color:#0a2540">${esc(title)} is yours.</h1>
+<p style="margin:0;font:16px/1.55 ${sans};color:#1c3d5c">Tap the button to open your free prompts. The link works once and lasts 30 minutes. No password, ever.</p>
+<p style="margin:28px 0"><a href="${esc(link)}" style="display:inline-block;background:#0a2540;color:#fff;text-decoration:none;font:700 13px ${sans};letter-spacing:.2em;padding:17px 28px">OPEN ${esc(title)} →</a></p>
+<p style="margin:0 0 12px;font:14px/1.55 ${sans};color:#1c3d5c"><b>Good to know:</b> when you open the link you'll also join the her.exe prompts email list, so you hear when new prompts drop. Unsubscribe in one click from any email, any time.</p>
+<p style="margin:0 0 10px;font:14px/1.55 ${sans};color:#1c3d5c"><b>Next time:</b> go to <a href="${esc(siteUrl())}/members" style="color:#0a63a8">herexe.com/members</a>, enter this email, and we'll send a fresh link.</p>
+<p style="margin:0;font:13px/1.55 ${sans};color:#3d6a8c">Didn't ask for this? Ignore it. Nothing happens unless you tap the button, and you won't be added to anything.</p>
+<p style="margin:40px 0 0;font:12px/1.5 ${sans};color:#3d6a8c">Questions? Just reply to this email and it comes to Allie.</p>
+</div></body></html>`
   return send({ to, subject, text, html })
 }
