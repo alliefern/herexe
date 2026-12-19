@@ -186,27 +186,30 @@ function Preview({ form, big }) {
   )
 }
 
-// A small letter-with-a-heart tab stuck to the right edge. Opens a little box to leave Allie a note.
+// A small love-note box docked to the right edge. Visible by default, can be minimized to a letter-with-a-heart tab.
 function LoveNote({ email }) {
-  const [open, setOpen] = useState(false)
+  const [min, setMin] = useState(() => {
+    try {
+      const v = window.localStorage.getItem('ln-min')
+      if (v === '1') return true
+      if (v === '0') return false
+    } catch {
+      /* private mode: fall through */
+    }
+    return window.innerWidth < 700
+  })
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [sent, setSent] = useState(false)
-  const box = useRef(null)
-  useEffect(() => {
-    if (!open) return undefined
-    const onKey = (e) => e.key === 'Escape' && setOpen(false)
-    const onDown = (e) => {
-      if (box.current && !box.current.contains(e.target)) setOpen(false)
+  const setMinimized = (v) => {
+    setMin(v)
+    try {
+      window.localStorage.setItem('ln-min', v ? '1' : '0')
+    } catch {
+      /* ignore */
     }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('mousedown', onDown)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('mousedown', onDown)
-    }
-  }, [open])
+  }
   const send = async (e) => {
     e.preventDefault()
     if (busy || !text.trim()) return
@@ -219,34 +222,45 @@ function LoveNote({ email }) {
       setText('')
     } else setErr(r.data?.error === 'signed_out' ? 'Your session ended. Sign in again.' : r.data?.error || 'Couldn’t send that. Try again.')
   }
+  const heart = (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2.5" y="5" width="19" height="14" rx="1.5" />
+      <path d="M3 6.5l9 6.5 9-6.5" />
+      <path d="M12 18.2c-1.9-1.4-3-2.4-3-3.6a1.7 1.7 0 013-1 1.7 1.7 0 013 1c0 1.2-1.1 2.2-3 3.6z" fill="#ff2e93" stroke="#ff2e93" strokeWidth="0.6" />
+    </svg>
+  )
+  if (min)
+    return (
+      <div className="ln">
+        <button type="button" className="ln-tab" onClick={() => setMinimized(false)} aria-label="Open love note box" aria-expanded="false">
+          {heart}
+        </button>
+      </div>
+    )
   return (
-    <div className="ln" ref={box}>
-      {open && (
-        <div className="ln-card" role="dialog" aria-label="Leave a love note">
-          {sent ? (
-            <>
-              <div className="ln-h">Sent. Thank you.</div>
-              <p className="ln-p">Allie will read it.</p>
-              <button type="button" className="ln-b" onClick={() => { setSent(false); setOpen(false) }}>CLOSE</button>
-            </>
-          ) : (
-            <form onSubmit={send}>
-              <div className="ln-h">Leave a love note</div>
-              <textarea className="ln-t" value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} rows={4} maxLength={600} placeholder="Say something nice, or tell me what you want next…" aria-label="Your message" />
-              <p className="ln-p">Goes to Allie with your email ({email}). {text.length}/600</p>
-              {err && <p className="ln-e" role="alert">{err}</p>}
-              <button type="submit" className="ln-b" disabled={busy || !text.trim()}>{busy ? 'SENDING…' : 'SEND'}</button>
-            </form>
-          )}
+    <div className="ln">
+      <section className="ln-card" aria-label="Leave a love note">
+        <div className="ln-top">
+          <span className="ln-ic">{heart}</span>
+          <span className="ln-h">Leave a love note</span>
+          <button type="button" className="ln-x" onClick={() => setMinimized(true)} aria-label="Minimize love note box" title="Minimize">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
+          </button>
         </div>
-      )}
-      <button type="button" className="ln-tab" onClick={() => { setOpen(!open); setSent(false) }} aria-label="Leave a love note" aria-expanded={open}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="2.5" y="5" width="19" height="14" rx="1.5" />
-          <path d="M3 6.5l9 6.5 9-6.5" />
-          <path className="ln-heart" d="M12 18.2c-1.9-1.4-3-2.4-3-3.6a1.7 1.7 0 013-1 1.7 1.7 0 013 1c0 1.2-1.1 2.2-3 3.6z" fill="#ff2e93" stroke="#ff2e93" strokeWidth="0.6" />
-        </svg>
-      </button>
+        {sent ? (
+          <>
+            <p className="ln-ok">Sent. Thank you, Allie will read it.</p>
+            <button type="button" className="ln-b" onClick={() => setSent(false)}>WRITE ANOTHER</button>
+          </>
+        ) : (
+          <form onSubmit={send}>
+            <textarea className="ln-t" value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} rows={3} maxLength={600} placeholder="Say something nice, or tell me what you want next…" aria-label="Your message" />
+            <p className="ln-p">Goes to Allie with your email ({email}). {text.length}/600</p>
+            {err && <p className="ln-e" role="alert">{err}</p>}
+            <button type="submit" className="ln-b" disabled={busy || !text.trim()}>{busy ? 'SENDING…' : 'SEND'}</button>
+          </form>
+        )}
+      </section>
     </div>
   )
 }
