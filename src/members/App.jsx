@@ -186,8 +186,18 @@ function Preview({ form, big }) {
   )
 }
 
-// A small love-note box docked to the right edge. Visible by default, can be minimized to a letter-with-a-heart tab.
-function LoveNote({ email }) {
+const agoText = (iso) => {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
+  if (s < 90) return 'just now'
+  if (s < 3600) return `${Math.round(s / 60)}m ago`
+  if (s < 86400) return `${Math.round(s / 3600)}h ago`
+  if (s < 86400 * 14) return `${Math.round(s / 86400)}d ago`
+  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+}
+
+// The love note wall: docked to the right edge, open by default, minimizes to a letter-with-a-heart tab.
+// Members read each other's notes (names only, never emails) and can leave their own; notes they write are public.
+function LoveNote() {
   const [min, setMin] = useState(() => {
     try {
       const v = window.localStorage.getItem('ln-min')
@@ -198,10 +208,19 @@ function LoveNote({ email }) {
     }
     return window.innerWidth < 700
   })
+  const [tab, setTab] = useState('read')
+  const [notes, setNotes] = useState(null)
+  const [loadErr, setLoadErr] = useState('')
   const [text, setText] = useState('')
+  const [name, setName] = useState(() => {
+    try {
+      return window.localStorage.getItem('ln-name') || ''
+    } catch {
+      return ''
+    }
+  })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [sent, setSent] = useState(false)
   const setMinimized = (v) => {
     setMin(v)
     try {
@@ -210,17 +229,38 @@ function LoveNote({ email }) {
       /* ignore */
     }
   }
+  const load = async () => {
+    setLoadErr('')
+    const r = await api.loveNotes()
+    if (r.ok) setNotes(r.data.notes || [])
+    else setLoadErr(r.data?.error === 'signed_out' ? 'Your session ended. Sign in again.' : r.data?.error || 'Couldn’t load the notes.')
+  }
+  useEffect(() => {
+    if (!min && notes === null) load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [min])
   const send = async (e) => {
     e.preventDefault()
     if (busy || !text.trim()) return
     setBusy(true)
     setErr('')
-    const r = await api.loveNote(text)
+    const nm = name.trim().slice(0, 40)
+    const r = await api.loveNote(text, nm)
     setBusy(false)
-    if (r.ok) {
-      setSent(true)
+    if (r.ok && r.data?.note) {
+      try {
+        window.localStorage.setItem('ln-name', nm)
+      } catch {
+        /* ignore */
+      }
+      setNotes((n) => [r.data.note, ...(n || [])])
       setText('')
+      setTab('read')
     } else setErr(r.data?.error === 'signed_out' ? 'Your session ended. Sign in again.' : r.data?.error || 'Couldn’t send that. Try again.')
+  }
+  const remove = async (id) => {
+    const r = await api.removeLoveNote(id)
+    if (r.ok) setNotes((n) => (n || []).filter((x) => x.id !== id))
   }
   const heart = (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -232,32 +272,56 @@ function LoveNote({ email }) {
   if (min)
     return (
       <div className="ln">
-        <button type="button" className="ln-tab" onClick={() => setMinimized(false)} aria-label="Open love note box" aria-expanded="false">
+        <button type="button" className="ln-tab" onClick={() => setMinimized(false)} aria-label="Open the love note wall" aria-expanded="false">
           {heart}
         </button>
       </div>
     )
   return (
     <div className="ln">
-      <section className="ln-card" aria-label="Leave a love note">
+      <section className="ln-card" aria-label="Love notes">
         <div className="ln-top">
           <span className="ln-ic">{heart}</span>
-          <span className="ln-h">Leave a love note</span>
-          <button type="button" className="ln-x" onClick={() => setMinimized(true)} aria-label="Minimize love note box" title="Minimize">
+          <span className="ln-h">Love notes</span>
+          <button type="button" className="ln-x" onClick={() => setMinimized(true)} aria-label="Minimize the love note wall" title="Minimize">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
           </button>
         </div>
-        {sent ? (
-          <>
-            <p className="ln-ok">Sent. Thank you, Allie will read it.</p>
-            <button type="button" className="ln-b" onClick={() => setSent(false)}>WRITE ANOTHER</button>
-          </>
+        <div className="ln-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'read'} className={tab === 'read' ? 'on' : ''} onClick={() => setTab('read')}>READ</button>
+          <button type="button" role="tab" aria-selected={tab === 'write'} className={tab === 'write' ? 'on' : ''} onClick={() => setTab('write')}>LEAVE ONE</button>
+        </div>
+        {tab === 'read' ? (
+          <div className="ln-wall">
+            {loadErr ? (
+              <p className="ln-e" role="alert">{loadErr} <button type="button" className="ln-l" onClick={load}>Try again</button></p>
+            ) : notes === null ? (
+              <p className="ln-p">Loading…</p>
+            ) : notes.length === 0 ? (
+              <p className="ln-p">No notes yet. Be the first one.</p>
+            ) : (
+              <ul className="ln-list">
+                {notes.map((n) => (
+                  <li key={n.id} className={n.mine ? 'mine' : ''}>
+                    <p className="ln-m">{n.message}</p>
+                    <p className="ln-by">
+                      {n.mine ? `You${n.name !== 'A member' ? ` (${n.name})` : ''}` : n.name} · {agoText(n.at)}
+                      {n.mine && (
+                        <button type="button" className="ln-l" onClick={() => remove(n.id)}>Remove</button>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         ) : (
           <form onSubmit={send}>
-            <textarea className="ln-t" value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} rows={3} maxLength={600} placeholder="Say something nice, or tell me what you want next…" aria-label="Your message" />
-            <p className="ln-p">Goes to Allie with your email ({email}). {text.length}/600</p>
+            <input className="ln-n" value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} maxLength={40} placeholder="Your name (optional)" aria-label="Your name, optional" autoComplete="off" />
+            <textarea className="ln-t" value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} rows={3} maxLength={600} placeholder="Say something nice, or tell Allie what you want next…" aria-label="Your note" />
+            <p className="ln-p">Everyone in the members area can read this, with your name or “A member”. Your email is never shown. {text.length}/600</p>
             {err && <p className="ln-e" role="alert">{err}</p>}
-            <button type="submit" className="ln-b" disabled={busy || !text.trim()}>{busy ? 'SENDING…' : 'SEND'}</button>
+            <button type="submit" className="ln-b" disabled={busy || !text.trim()}>{busy ? 'SENDING…' : 'POST MY NOTE'}</button>
           </form>
         )}
       </section>
@@ -662,7 +726,7 @@ function Members() {
             onCustomize={() => openDrawer(false)} onLibrary={() => go('library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
             onNew={() => openDrawer(true)} onEdit={() => openDrawer(false)} tickFn={tickFn} />
         )}
-        {showNav && <LoveNote email={me.email} />}
+        {showNav && <LoveNote />}
         {drawer && (
           <Drawer chars={chars} editId={editId} form={form} setForm={setForm} onClose={() => setDrawer(false)} onSave={saveChar} onDelete={deleteChar}
             onNew={() => { setEditId(null); setForm(BLANK) }}
