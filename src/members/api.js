@@ -35,5 +35,7 @@ export const api = {
   profile: (p) => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-profile', p)),
   waitlist: (productId, on) => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-waitlist', { productId, on })),
   checkout: (productId) => call('/api/unposed-checkout', { productId }),
-  loveNote: (message) => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { ok: true } }) : call('/api/unposed-love-note', { message })),
+  loveNote: (message, name) => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { ok: true, note: { id: Date.now(), message, name: name || 'A member', at: new Date().toISOString(), mine: true } } }) : call('/api/unposed-love-note', { message, name })),
+  loveNotes: () => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { notes: [{ id: 1, message: 'Demo note, not a real one.', name: 'Demo', at: new Date().toISOString(), mine: false }] } }) : call('/api/unposed-love-note')),
+  removeLoveNote: (id) => (DEMO ? Promise.resolve({ ok: true }) : call('/api/unposed-love-note', { remove: id })),
 }
