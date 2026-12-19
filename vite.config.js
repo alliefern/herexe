@@ -32,6 +32,7 @@ export default defineConfig({
         collab: resolve(import.meta.dirname, 'collab/index.html'),
         unposed: resolve(import.meta.dirname, 'unposed/index.html'),
         boss: resolve(import.meta.dirname, 'boss/index.html'),
+        frostbite: resolve(import.meta.dirname, 'frostbite/index.html'),
       },
     },
   },

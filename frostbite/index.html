@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#e6f5ff" />
+    <!-- Not live yet: remove this line (and add the page to sitemap.xml) when FROSTBITE launches. -->
+    <meta name="robots" content="noindex" />
+    <title>FROSTBITE: The Free Prompt Pack | her.exe</title>
+    <meta name="description" content="FROSTBITE, a free image prompt pack from her.exe. Just your email." />
+    <meta property="og:title" content="FROSTBITE: The Free Prompt Pack" />
+    <meta property="og:description" content="A free image prompt pack from her.exe." />
+    <link rel="icon" type="image/png" href="/members/icon-32.png" />
+    <link rel="preload" href="/members/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/unposed/frostbite.css" />
+  </head>
+  <body data-product="frostbite">
+    <div class="page">
+      <section class="top">
+        <header class="bar">
+          <a class="mark" href="/">her.exe</a>
+          <a class="login" href="/members">LOGIN</a>
+        </header>
+        <div class="cols">
+          <div class="c-text">
+            <p class="eyebrow">FREE PROMPT PACK</p>
+            <h1 class="disp"><span class="snow" aria-hidden="true">🩵</span> Frostbite <span class="snow" aria-hidden="true">🩵</span><span class="free">the free pack, from Her.exe</span></h1>
+            <p class="lede">A free pack of image prompts. Pop your email in, open the link we send you, and they’re waiting in your members area.</p>
+          </div>
+          <div class="c-form">
+            <p class="stat"><span class="big disp">FREE</span><span class="lab">NO CARD. JUST YOUR EMAIL.</span></p>
+            <form class="claim" id="claim" novalidate>
+              <label for="email">Your email</label>
+              <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="your@email.com" required />
+              <button class="cta" id="go" type="submit">GET FROSTBITE FREE</button>
+              <p class="fine">We’ll email you a one-time link (subject: FROSTBITE PROMPTS ACCESS). When you open it, you’ll also join the her.exe prompts email list so you hear about new drops. Unsubscribe in one click, any time.</p>
+              <p class="msg" id="msg" role="alert" hidden></p>
+            </form>
+            <p class="done" id="sent" role="status" hidden>Check your email. Look for <b>FROSTBITE PROMPTS ACCESS</b> and tap the link inside. It works once and lasts 30 minutes. Can’t see it? Check spam or promotions.</p>
+            <p class="soon" id="soon" hidden>FROSTBITE isn’t open yet. It’s coming very soon.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="reel" aria-label="FROSTBITE photos">
+        <div class="row" id="row-a"><div class="track"></div></div>
+        <div class="row right" id="row-b"><div class="track"></div></div>
+      </section>
+    </div>
+    <script type="module" src="/src/unposed/free.js"></script>
+  </body>
+</html>
