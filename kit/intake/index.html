@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="noindex" />
+    <title>Character kit intake | her.exe</title>
+    <meta name="description" content="Tell me about your character so I can build your Done-For-You AI Character Starter Kit." />
+    <link rel="icon" type="image/png" href="/members/icon-32.png" />
+    <link rel="preload" href="/members/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/unposed/unposed.css" />
+    <link rel="stylesheet" href="/src/kit/kit.css" />
+  </head>
+  <body class="intake-page" data-product="kit-intake">
+    <div class="intake">
+      <header class="bar">
+        <a class="mark" href="/">her.exe</a>
+        <a class="login" href="/members">LOGIN</a>
+      </header>
+
+      <main class="intake-main">
+        <p class="eyebrow">YOU'RE IN</p>
+        <h1><span class="disp">Tell me</span> <span class="disp pop">about her</span></h1>
+        <p class="lede">fill this in and I'll send your character kit within 72 hours. your UNPOSED + SHE'S THE BOSS access link goes to the same email.</p>
+
+        <p class="done" id="done" role="status" hidden>got it. I'll send your character kit within 72 hours. check your email for your UNPOSED + SHE'S THE BOSS access link.</p>
+
+        <form class="intake-form" id="intake" novalidate>
+          <input type="hidden" id="session_id" name="session_id" />
+          <label class="hp" for="website">Website</label>
+          <input class="hp" id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+
+          <label for="name">your name</label>
+          <input id="name" name="name" type="text" autocomplete="name" />
+
+          <label for="email">your email</label>
+          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" />
+
+          <label for="character_name">character's name</label>
+          <input id="character_name" name="character_name" type="text" autocomplete="off" />
+          <label class="check" for="help_name">
+            <input id="help_name" name="help_name" type="checkbox" />
+            help me name her
+          </label>
+
+          <p class="group">look &amp; vibe</p>
+          <label for="age_range">age range</label>
+          <input id="age_range" name="age_range" type="text" placeholder="e.g. mid 20s" />
+
+          <label for="hair">hair</label>
+          <input id="hair" name="hair" type="text" />
+
+          <label for="eyes">eyes</label>
+          <input id="eyes" name="eyes" type="text" />
+
+          <label for="skin">skin</label>
+          <input id="skin" name="skin" type="text" />
+
+          <label for="style">style / aesthetic</label>
+          <input id="style" name="style" type="text" />
+
+          <label for="inspo">inspo links or notes</label>
+          <textarea id="inspo" name="inspo" rows="4"></textarea>
+
+          <label for="platforms">where you'll use her</label>
+          <input id="platforms" name="platforms" type="text" placeholder="Instagram, Threads, Pinterest, brand..." />
+
+          <label for="rules">must-haves or never include <span>(optional)</span></label>
+          <textarea id="rules" name="rules" rows="3"></textarea>
+
+          <button class="cta" id="go" type="submit">SEND MY BRIEF</button>
+          <p class="msg" id="msg" role="alert" hidden></p>
+        </form>
+      </main>
+    </div>
+    <script type="module" src="/src/kit/intake.js"></script>
+  </body>
+</html>

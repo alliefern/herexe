@@ -16,6 +16,14 @@
       "destination": "/frostbite/index.html"
     },
     {
+      "source": "/kit",
+      "destination": "/kit/index.html"
+    },
+    {
+      "source": "/kit/intake",
+      "destination": "/kit/intake/index.html"
+    },
+    {
       "source": "/members",
       "destination": "/members/index.html"
     },
@@ -41,7 +49,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!members|collab|unposed|boss|frostbite).*)",
+      "source": "/((?!members|collab|unposed|boss|frostbite|kit).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -189,6 +197,36 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/kit(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/kit/intake(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     }

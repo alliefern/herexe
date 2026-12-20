@@ -52,6 +52,8 @@ Stripe: add a webhook endpoint `https://herexe.com/api/stripe-webhook` for `chec
 and `checkout.session.async_payment_succeeded`. Checkout does not need `STRIPE_PRICE_*` env vars; the
 live Price IDs are the defaults in `api/_lib/unposed.js`. If you sell through a Payment Link, set metadata
 `product_id` to `unposed` or `boss` on the link, or the webhook will ignore the payment.
+The Character Starter Kit Payment Link is matched by payment link, price, or product ID in
+`api/_lib/character-kit.js` and unlocks both UNPOSED and SHE'S THE BOSS.
 
 ## Ethics notes
 

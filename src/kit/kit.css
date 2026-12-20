@@ -1,0 +1,42 @@
+/* Character Starter Kit: same split-screen as /unposed and /boss, with full reference sheets instead of cropped tiles. */
+.gallery{grid-template-columns:1fr;gap:18px;padding:12px 12px 28px}
+.gallery figure{margin:0;display:flex;flex-direction:column;gap:8px}
+.gallery img{width:100%;height:auto;aspect-ratio:auto;object-fit:contain;background:#0b0b0b}
+.gallery figcaption{margin:0 4px 10px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#a3a3a3}
+
+.offer{justify-content:flex-start;padding-top:1.2vh;padding-bottom:4vh;gap:clamp(10px,1.8vh,16px)}
+.step{gap:clamp(10px,1.8vh,16px)}
+h1{font-size:clamp(32px,min(4.2vw,7.2vh),64px)}
+.stat .big{font-size:clamp(44px,min(6.2vw,10vh),96px)}
+.includes{align-self:stretch;max-width:460px}
+.includes-h{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#a3a3a3}
+.includes ul{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;color:#d4d4d4;font-size:14px;line-height:1.4}
+.includes b{color:#fff;font-weight:700}
+
+@media (max-width:900px){
+  .gallery{grid-template-columns:1fr;padding:8px 8px 28px}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;align-items:end}
+  .stat .big{font-size:clamp(36px,11vw,56px)}
+  .stat .lab{letter-spacing:.12em;min-height:2.4em}
+}
+
+/* intake */
+.intake-page{min-height:100vh;min-height:100dvh}
+.intake{max-width:640px;margin:0 auto;padding:0 var(--gx) 56px}
+.intake-main{display:flex;flex-direction:column;gap:16px;padding-top:4vh}
+.intake-main h1{font-size:clamp(40px,8vw,72px)}
+.intake-form{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.intake-form label{margin-top:8px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#a3a3a3}
+.intake-form label span{font-weight:400;letter-spacing:.08em;text-transform:none}
+.intake-form input,.intake-form textarea{width:100%;background:#0b0b0b;border:1px solid #3a3a3a;color:#fff;font:inherit;font-size:16px;padding:14px 14px;border-radius:0;outline:none}
+.intake-form textarea{resize:vertical;min-height:96px}
+.intake-form input:focus,.intake-form textarea:focus{border-color:#fff}
+.intake-form input:disabled{opacity:.45;cursor:not-allowed}
+.intake-form input:focus-visible,.intake-form textarea:focus-visible,.intake-form .cta:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.intake-form .group{margin:18px 0 0;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#a3a3a3}
+.intake-form .check{display:flex;align-items:center;gap:10px;margin-top:4px;letter-spacing:.08em;text-transform:none;font-weight:400;color:#d4d4d4;font-size:14px}
+.intake-form .check input{width:18px;height:18px;padding:0;accent-color:#fff}
+.intake-form .cta{margin-top:18px;width:100%;cursor:pointer}
+.intake-form .cta[aria-busy="true"]{opacity:.6;cursor:default}
+.intake-form .msg{font-size:14px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

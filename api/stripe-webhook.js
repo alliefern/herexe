@@ -4,8 +4,30 @@
 // payment_status "no_payment_required", with no PaymentIntent. Both grant every pack in the session.
 // Works for checkouts started on the sales pages and for Stripe Payment Links:
 // a Payment Link needs metadata product_id set on the link in Stripe (unposed or boss).
+// The Character Starter Kit Payment Link is matched by payment link, price, or product ID and
+// unlocks both UNPOSED and SHE'S THE BOSS as the included bonus packs.
 import { stripe, json } from './_lib/clients.js'
 import { db, PRODUCTS, normEmail, makeLoginLink, sendWelcomeEmail, checkoutGrantsAccess } from './_lib/unposed.js'
+import { isCharacterKitSession } from './_lib/character-kit.js'
+
+async function grantAndWelcome(email, grants, sessionId) {
+  const { data, error } = await db()
+    .from('unposed_access')
+    .upsert(grants.map((g) => ({ email, product_id: g.id, source: 'stripe', reference: sessionId })), { onConflict: 'email,product_id', ignoreDuplicates: true })
+    .select('product_id')
+  if (error) return json({ error: error.message }, 500) // Stripe retries
+
+  // Only email when something is newly granted, so retries and duplicate events never double-send.
+  if (data?.length) {
+    const titles = grants.filter((g) => data.some((r) => r.product_id === g.id)).map((g) => g.title)
+    try {
+      await sendWelcomeEmail(email, await makeLoginLink(email), titles.join(' + '))
+    } catch {
+      /* access is granted; they can always request a link from /members */
+    }
+  }
+  return json({ received: true })
+}
 
 export async function POST(request) {
   const raw = await request.text()
@@ -24,9 +46,14 @@ export async function POST(request) {
   // 100%-off code) is amount_total 0 and payment_status "no_payment_required", and still unlocks the packs.
   if (!checkoutGrantsAccess(s)) return json({ received: true })
 
+  const email = normEmail(s.customer_details?.email || s.customer_email || s.metadata?.email)
+  if (await isCharacterKitSession(stripe(), s)) {
+    if (!email) return json({ error: 'No email on the session' }, 400)
+    return grantAndWelcome(email, [PRODUCTS.unposed, PRODUCTS.boss], s.id)
+  }
+
   const product = PRODUCTS[s.metadata?.product_id]
   if (!product) return json({ received: true, ignored: 'unknown product' }) // not ours (or no metadata): nothing to grant
-  const email = normEmail(s.customer_details?.email || s.customer_email || s.metadata?.email)
   if (!email) return json({ error: 'No email on the session' }, 400)
 
   // The main pack, plus any add-on packs in the same checkout (metadata.addons = "boss,..."). Only packs we
@@ -34,20 +61,5 @@ export async function POST(request) {
   // including when a promotion code brought the total to $0.
   const addonIds = String(s.metadata?.addons || '').split(',').map((x) => x.trim()).filter((x) => PRODUCTS[x] && x !== product.id)
   const grants = [product, ...addonIds.map((x) => PRODUCTS[x])]
-  const { data, error } = await db()
-    .from('unposed_access')
-    .upsert(grants.map((g) => ({ email, product_id: g.id, source: 'stripe', reference: s.id })), { onConflict: 'email,product_id', ignoreDuplicates: true })
-    .select('product_id')
-  if (error) return json({ error: error.message }, 500) // Stripe retries
-
-  // Only email when something is newly granted, so retries and duplicate events never double-send.
-  if (data?.length) {
-    const titles = grants.filter((g) => data.some((r) => r.product_id === g.id)).map((g) => g.title)
-    try {
-      await sendWelcomeEmail(email, await makeLoginLink(email), titles.join(' + '))
-    } catch {
-      /* access is granted; they can always request a link from /members */
-    }
-  }
-  return json({ received: true })
+  return grantAndWelcome(email, grants, s.id)
 }
