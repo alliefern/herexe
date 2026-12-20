@@ -13,6 +13,22 @@ h1{font-size:clamp(32px,min(4.2vw,7.2vh),64px)}
 .includes ul{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:6px;color:#d4d4d4;font-size:14px;line-height:1.4}
 .includes b{color:#fff;font-weight:700}
 
+/* Desktop: keep the whole offer, including the CTA, inside the sticky right panel. */
+@media (min-width:901px){
+  body[data-product="kit"] .bar{padding:10px 0 6px}
+  body[data-product="kit"] .offer{padding-top:0;padding-bottom:20px;gap:8px}
+  body[data-product="kit"] .step{gap:8px}
+  body[data-product="kit"] h1{font-size:clamp(30px,min(3.6vw,6vh),52px)}
+  body[data-product="kit"] h1 .from{margin-top:8px}
+  body[data-product="kit"] .stats{gap:32px}
+  body[data-product="kit"] .stat{gap:4px}
+  body[data-product="kit"] .stat .big{font-size:clamp(42px,min(5vw,8vh),72px)}
+  body[data-product="kit"] .lede{font-size:15px;line-height:1.38;max-width:440px}
+  body[data-product="kit"] .includes-h{margin-bottom:6px}
+  body[data-product="kit"] .includes ul{gap:3px;font-size:13.5px;line-height:1.32}
+  body[data-product="kit"] .cta{padding:15px 26px}
+}
+
 @media (max-width:900px){
   .gallery{grid-template-columns:1fr;padding:8px 8px 28px}
   .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;align-items:end}
@@ -34,6 +50,14 @@ h1{font-size:clamp(32px,min(4.2vw,7.2vh),64px)}
 .intake-form input:disabled{opacity:.45;cursor:not-allowed}
 .intake-form input:focus-visible,.intake-form textarea:focus-visible,.intake-form .cta:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .intake-form .group{margin:18px 0 0;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:#a3a3a3}
+.random-pill{display:flex;align-items:flex-start;gap:12px;margin-top:18px;padding:16px;border:1px solid #fff;cursor:pointer;letter-spacing:0;text-transform:none;color:#fff}
+.random-pill input{width:18px;height:18px;margin-top:2px;padding:0;accent-color:#fff;flex:0 0 auto}
+.random-pill b{display:block;font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.random-pill small{display:block;margin-top:6px;font-size:13px;font-weight:400;line-height:1.4;letter-spacing:0;text-transform:none;color:#d4d4d4}
+.intake-form.random-on .random-pill{background:#fff;color:#000}
+.intake-form.random-on .random-pill small{color:#333}
+#details{display:flex;flex-direction:column;gap:8px}
+#details[hidden]{display:none}
 .intake-form .check{display:flex;align-items:center;gap:10px;margin-top:4px;letter-spacing:.08em;text-transform:none;font-weight:400;color:#d4d4d4;font-size:14px}
 .intake-form .check input{width:18px;height:18px;padding:0;accent-color:#fff}
 .intake-form .cta{margin-top:18px;width:100%;cursor:pointer}

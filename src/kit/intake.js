@@ -11,13 +11,31 @@ $('session_id').value = params.get('session_id') || ''
 
 const help = $('help_name')
 const character = $('character_name')
+const random = $('full_random')
+const details = $('details')
+
 const syncName = () => {
-  character.disabled = help.checked
+  character.disabled = help.checked || random.checked
   if (help.checked) character.value = ''
-  character.required = !help.checked
 }
+
+const syncRandom = () => {
+  const on = random.checked
+  details.hidden = on
+  details.querySelectorAll('input, textarea').forEach((el) => {
+    el.disabled = on
+  })
+  form.classList.toggle('random-on', on)
+  if (on) {
+    help.checked = false
+    character.value = ''
+  }
+  syncName()
+}
+
 help.addEventListener('change', syncName)
-syncName()
+random.addEventListener('change', syncRandom)
+syncRandom()
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault()
@@ -31,6 +49,7 @@ form.addEventListener('submit', async (e) => {
   const body = {
     name: $('name').value,
     email: $('email').value,
+    fullRandom: random.checked,
     characterName: character.value,
     helpName: help.checked,
     ageRange: $('age_range').value,
@@ -57,7 +76,7 @@ form.addEventListener('submit', async (e) => {
     go.textContent = label
     return
   }
-  if (!body.helpName && !body.characterName.trim()) {
+  if (!body.fullRandom && !body.helpName && !body.characterName.trim()) {
     say('Give her a name, or tick help me name her.')
     go.removeAttribute('aria-busy')
     go.textContent = label

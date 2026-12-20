@@ -58,9 +58,13 @@ export async function sendKitIntakeEmail(fields) {
     ['Stripe session', fields.sessionId],
   ].filter(([, v]) => v)
 
-  const subject = `CHARACTER KIT INTAKE: ${fields.characterName || fields.name}`
+  const randomLine = 'FULL RANDOM (Allie makes every decision)'
+  const subject = fields.fullRandom
+    ? `CHARACTER KIT INTAKE: FULL RANDOM (${fields.name})`
+    : `CHARACTER KIT INTAKE: ${fields.characterName || fields.name}`
   const text = [
     'New Done-For-You AI Character Starter Kit intake.',
+    ...(fields.fullRandom ? ['', randomLine] : []),
     '',
     ...rows.map(([k, v]) => `${k}: ${v}`),
     '',
@@ -71,7 +75,8 @@ export async function sendKitIntakeEmail(fields) {
 <div style="max-width:560px;margin:0 auto;padding:40px 26px">
 <p style="margin:0 0 28px;font:italic 400 30px Georgia,'Times New Roman',serif;color:#fff">her.exe</p>
 <p style="margin:0 0 10px;font:700 11px/1.2 Arial,sans-serif;letter-spacing:.22em;color:#a3a3a3">CHARACTER KIT INTAKE</p>
-<h1 style="margin:0 0 22px;font:400 36px/1 Impact,'Arial Narrow',sans-serif;letter-spacing:.01em;text-transform:uppercase">${esc(fields.characterName || fields.name)}</h1>
+${fields.fullRandom ? `<p style="margin:0 0 16px;padding:12px 14px;border:1px solid #8a95ff;color:#fff;font:700 13px/1.4 Arial,sans-serif;letter-spacing:.08em">${esc(randomLine)}</p>` : ''}
+<h1 style="margin:0 0 22px;font:400 36px/1 Impact,'Arial Narrow',sans-serif;letter-spacing:.01em;text-transform:uppercase">${esc(fields.fullRandom ? fields.name : fields.characterName || fields.name)}</h1>
 <table style="border-collapse:collapse;width:100%;margin:0 0 26px">${rows
     .map(
       ([k, v]) =>

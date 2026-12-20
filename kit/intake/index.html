@@ -37,37 +37,47 @@
           <label for="email">your email</label>
           <input id="email" name="email" type="email" inputmode="email" autocomplete="email" />
 
-          <label for="character_name">character's name</label>
-          <input id="character_name" name="character_name" type="text" autocomplete="off" />
-          <label class="check" for="help_name">
-            <input id="help_name" name="help_name" type="checkbox" />
-            help me name her
+          <label class="random-pill" for="full_random">
+            <input id="full_random" name="full_random" type="checkbox" />
+            <span>
+              <b>full random</b>
+              <small>let me make every decision for your character (name, look, vibe, everything)</small>
+            </span>
           </label>
 
-          <p class="group">look &amp; vibe</p>
-          <label for="age_range">age range</label>
-          <input id="age_range" name="age_range" type="text" placeholder="e.g. mid 20s" />
+          <div id="details">
+            <label for="character_name">character's name</label>
+            <input id="character_name" name="character_name" type="text" autocomplete="off" />
+            <label class="check" for="help_name">
+              <input id="help_name" name="help_name" type="checkbox" />
+              help me name her
+            </label>
 
-          <label for="hair">hair</label>
-          <input id="hair" name="hair" type="text" />
+            <p class="group">look &amp; vibe</p>
+            <label for="age_range">age range</label>
+            <input id="age_range" name="age_range" type="text" placeholder="e.g. mid 20s" />
 
-          <label for="eyes">eyes</label>
-          <input id="eyes" name="eyes" type="text" />
+            <label for="hair">hair</label>
+            <input id="hair" name="hair" type="text" />
 
-          <label for="skin">skin</label>
-          <input id="skin" name="skin" type="text" />
+            <label for="eyes">eyes</label>
+            <input id="eyes" name="eyes" type="text" />
 
-          <label for="style">style / aesthetic</label>
-          <input id="style" name="style" type="text" />
+            <label for="skin">skin</label>
+            <input id="skin" name="skin" type="text" />
 
-          <label for="inspo">inspo links or notes</label>
-          <textarea id="inspo" name="inspo" rows="4"></textarea>
+            <label for="style">style / aesthetic</label>
+            <input id="style" name="style" type="text" />
 
-          <label for="platforms">where you'll use her</label>
-          <input id="platforms" name="platforms" type="text" placeholder="Instagram, Threads, Pinterest, brand..." />
+            <label for="inspo">inspo links or notes</label>
+            <textarea id="inspo" name="inspo" rows="4"></textarea>
 
-          <label for="rules">must-haves or never include <span>(optional)</span></label>
-          <textarea id="rules" name="rules" rows="3"></textarea>
+            <label for="platforms">where you'll use her</label>
+            <input id="platforms" name="platforms" type="text" placeholder="Instagram, Threads, Pinterest, brand..." />
+
+            <label for="rules">must-haves or never include <span>(optional)</span></label>
+            <textarea id="rules" name="rules" rows="3"></textarea>
+          </div>
 
           <button class="cta" id="go" type="submit">SEND MY BRIEF</button>
           <p class="msg" id="msg" role="alert" hidden></p>
