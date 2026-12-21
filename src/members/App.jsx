@@ -648,7 +648,7 @@ function Gallery({ product, title, backLabel = 'YOUR PRODUCTS', prompts, err, lo
       })}
 
       <footer style={{ padding: '40px var(--gx)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, fontSize: 12, letterSpacing: '.18em', fontWeight: 700, color: '#a3a3a3' }}>
-        <span>{PRODUCT_TITLES[product].toUpperCase()} · {product.startsWith('gwd') ? 'GIRLS WHO DESIGN' : 'A HER.EXE PROMPT PACK'}</span>
+        <span>{String(title || PRODUCT_TITLES[product] || '').toUpperCase()} · {product.startsWith('gwd') ? 'GIRLS WHO DESIGN' : 'A HER.EXE PROMPT PACK'}</span>
         <button className="lnk" onClick={onLibrary}>← BACK TO {backLabel}</button>
         <p style={{ margin: 0, flexBasis: '100%', maxWidth: 640, fontSize: 12, fontWeight: 400, letterSpacing: 0, lineHeight: 1.6, color: '#8a8a8a' }}>Every photo here is AI-generated. Results change from run to run, so treat each prompt as a starting point.</p>
       </footer>
