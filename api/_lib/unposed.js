@@ -9,6 +9,7 @@ import BOSS_ENC from '../_data/boss.enc.js'
 import FROSTBITE_ENC from '../_data/frostbite.enc.js'
 import GWDFREE_ENC from '../_data/gwdfree.enc.js'
 import GWDPREMIUM_ENC from '../_data/gwdpremium.enc.js'
+import GWDPREMIUM_IMG from '../_data/gwdpremium.img.js'
 
 export { db }
 export const PRODUCTS = {
@@ -168,6 +169,17 @@ export function pack(id = 'unposed') {
   d.setAuthTag(buf.subarray(12, 28))
   cache[id] = JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8'))
   return cache[id]
+}
+// Members-only photos for a pack, encrypted the same way (see scripts/encrypt-unposed-images.mjs). n is 1-based.
+// Served only by api/unposed-img.js, after the same access check as the prompts. Returns a Buffer, or null.
+const IMGS = { gwdpremium: GWDPREMIUM_IMG }
+export function packImage(id, n) {
+  const blob = IMGS[id]?.[n - 1]
+  if (!blob) return null
+  const buf = Buffer.from(blob, 'base64')
+  const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.UNPOSED_DATA_KEY, 'base64'), buf.subarray(0, 12))
+  d.setAuthTag(buf.subarray(12, 28))
+  return Buffer.concat([d.update(buf.subarray(28)), d.final()])
 }
 export const packCount = (id = 'unposed') => {
   try {
