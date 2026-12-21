@@ -14,7 +14,7 @@ const FIELDS = [
 const PRODUCT_TITLES = { unposed: 'Unposed', boss: 'She’s the Boss', frostbite: 'Frostbite', }
 // Girls Who Design access. Drop tile photos here (public paths, e.g. '/gwd/tile-1.webp') and the tile fans them out like the
 // other products. With none, the tile shows a placeholder panel.
-const GWD_TILE_IMAGES = []
+const GWD_TILE_IMAGES = ['/gwd/tile-1.webp', '/gwd/tile-2.webp'] // Sea Witch Siren and Pumpkin Patch Princess, both from the free Halloween pack
 const GWD_URL = 'https://www.skool.com/gwd/about'
 // Courses live inside Girls Who Design for premium members (from the Skool classroom). Edit this list as courses come and go.
 const GWD_COURSES = [
