@@ -186,3 +186,7 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 .gwd-courses strong{font-size:14px}
 .gwd-courses span{font-size:12px;line-height:1.45;color:#8a8a8a}
 
+
+/* "Sign up here." sits inline in a sentence: no big padding, underlined like a link, in-place hover only */
+.lnk-inline{padding:0;font-size:inherit;letter-spacing:.02em;text-transform:none;text-decoration:underline;text-underline-offset:4px;color:var(--pink,#ffa6dc)}
+.lnk-inline:hover{color:#fff}
