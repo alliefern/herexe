@@ -158,7 +158,6 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 .mc{display:inline-flex;align-items:center;gap:3px;color:#6c7bff;font-size:11px;font-weight:700;letter-spacing:.04em}
 .mc svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-
 /* FROSTBITE (free pack) card: ice-blue accent instead of gold; same photo fan as the other packs */
 .pk-frost.pk-live:hover{border-color:#9edcff;animation:none}
 .pk-frost.pk-live:hover .pbtn{background:#9edcff;color:#000;border-color:#9edcff}
@@ -186,49 +185,9 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 .gwd-courses strong{font-size:14px}
 .gwd-courses span{font-size:12px;line-height:1.45;color:#8a8a8a}
 
-
 /* "Sign up here." sits inline in a sentence: no big padding, underlined like a link, in-place hover only */
 .lnk-inline{padding:0;font-size:inherit;letter-spacing:.02em;text-transform:none;text-decoration:underline;text-underline-offset:4px;color:var(--pink,#ffa6dc)}
 .lnk-inline:hover{color:#fff}
 
-
-/* GWD lessons (premium door). In-place hovers only: no lift, no glow. */
-.gwd-lessons{margin-top:clamp(8px,2vw,28px);padding-top:clamp(20px,3vw,36px);border-top:1px solid #2e2e2e;max-width:1100px}
-.lz{border:1px solid #2a2a2a;background:#0b0b0b;display:flex;flex-direction:column}
-.lz-head{display:flex;flex-wrap:wrap;gap:clamp(16px,2.4vw,32px);padding:clamp(14px,2vw,24px)}
-.lz-cover{flex:1 1 420px;min-width:0;width:100%;max-width:560px;height:auto;align-self:flex-start;display:block;border:1px solid #2a2a2a}
-.lz-meta{flex:1 1 280px;min-width:0;justify-content:center}
-.lz-btn{margin-top:0;width:auto;padding:14px 22px;display:inline-block}
-a.lz-btn{color:#fff;text-decoration:none;background:transparent}
-a.lz-btn:hover,a.lz-btn:focus-visible{background:#fff;color:#000}
-.lz-body{padding:clamp(14px,2vw,24px);border-top:1px solid #2a2a2a}
-.lz-h{margin:0;font-size:12px;letter-spacing:.22em;font-weight:700;text-transform:uppercase;color:var(--pink,#ffa6dc)}
-.lz-steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:640px;font-size:16px;line-height:1.5;color:#d4d4d4}
-.lz-cmds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-width:640px;font-size:15px;line-height:1.5;color:#d4d4d4}
-.lz-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;padding:2px 7px;background:#1a1a1a;border:1px solid #2e2e2e;color:#fff}
-
-/* GWD course dashboard: course tiles, module + lesson lists, prev/next */
-.crs-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border:1px solid #2a2a2a}
 .gwd-door{min-height:0}
 .gwd-door .pk-t{font-size:20px}
-.lz-bul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-width:640px;font-size:16px;line-height:1.5;color:#d4d4d4}
-.crs-mod{border:1px solid #2a2a2a;background:#0b0b0b}
-.crs-mh{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;color:#fff;cursor:pointer;padding:16px clamp(14px,2vw,24px);text-align:left}
-.crs-mh .disp{font-size:clamp(24px,3vw,36px);line-height:1}
-.crs-mh:focus-visible,.crs-l:focus-visible{outline:2px solid #fff;outline-offset:-2px}
-.crs-ls{list-style:none;margin:0;padding:0}
-.crs-ls li+li,.crs-mh+.crs-ls{border-top:1px solid #2a2a2a}
-.crs-l{width:100%;display:flex;align-items:center;gap:16px;background:none;border:0;color:#fff;cursor:pointer;padding:16px clamp(14px,2vw,24px);text-align:left;font-size:16px;transition:background-color .15s ease,color .15s ease}
-.crs-l:hover{background:#fff;color:#000}
-.crs-n{font-size:12px;font-weight:700;letter-spacing:.14em;color:#a3a3a3;min-width:28px}
-.crs-l:hover .crs-n{color:#000}
-.crs-lt{flex:1;min-width:0}
-.crs-pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
-.crs-pn .crs-l{border:1px solid #2a2a2a;justify-content:space-between}
-@media (max-width:640px){.crs-pn{grid-template-columns:1fr}}
-.lz-h3{margin:10px 0 0;font-size:15px;font-weight:700;color:#fff}
-.lz-pre{position:relative;max-width:720px;background:#0b0b0b;border:1px solid #2e2e2e}
-.lz-pre pre{margin:0;padding:16px 16px 16px;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;line-height:1.55;color:#e5e5e5}
-.lz-copy{position:absolute;top:8px;right:8px;background:#000;color:#fff;border:1px solid #fff;padding:6px 10px;font-size:10px;font-weight:700;letter-spacing:.16em;cursor:pointer}
-.lz-copy:hover,.lz-copy:focus-visible{background:#fff;color:#000}
-.lz-pre pre{padding-right:84px}

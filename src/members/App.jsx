@@ -479,158 +479,15 @@ function GwdJoin({ promptCount }) {
   )
 }
 
-// `like this` in lesson text becomes a code chip.
-const Tick = ({ t }) => String(t).split('`').map((x, i) => (i % 2 ? <code key={i} className="lz-code">{x}</code> : x))
-
-// A lesson body: intro text, then sections of steps, commands or plain text.
-function CopyBox({ text }) {
-  const [done, setDone] = useState(false)
-  return (
-    <div className="lz-pre">
-      <pre>{text}</pre>
-      <button type="button" className="lz-copy" onClick={() => { navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1600) }, () => {}) }}>{done ? 'COPIED' : 'COPY'}</button>
-    </div>
-  )
-}
-
-function LessonBody({ lesson }) {
-  return (
-    <div className="lz-body stack" style={{ gap: 26 }}>
-      {lesson.intro && <p className="note" style={{ maxWidth: 640 }}><Tick t={lesson.intro} /></p>}
-      {(lesson.sections || []).map((sec) => (
-        <div key={sec.h} className="stack" style={{ gap: 10 }}>
-          <h4 className="lz-h">{sec.h}</h4>
-          {sec.steps && <ol className="lz-steps">{sec.steps.map((t, i) => <li key={i}><Tick t={t} /></li>)}</ol>}
-          {sec.commands && (
-            <ul className="lz-cmds">
-              {sec.commands.map(([c, d]) => <li key={c}><code className="lz-code">{c}</code> <span><Tick t={d} /></span></li>)}
-            </ul>
-          )}
-          {sec.blocks && sec.blocks.map((b, i) => b.t === 'prompt' ? <CopyBox key={i} text={b.x} /> : b.t === 'ul' ? <ul key={i} className="lz-bul">{b.x.map((t, k) => <li key={k}><Tick t={t} /></li>)}</ul> : b.t === 'h' ? <h5 key={i} className="lz-h3">{b.x}</h5> : <p key={i} className="note" style={{ maxWidth: 640 }}><Tick t={b.x} /></p>)}
-          {sec.bullets && <ul className="lz-bul">{sec.bullets.map((t, i) => <li key={i}><Tick t={t} /></li>)}</ul>}
-          {sec.text && <p className="note" style={{ maxWidth: 640 }}><Tick t={sec.text} /></p>}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// One course: cover, blurb, then every lesson grouped by module. Modules fold up so a 50-lesson course stays easy to scan.
-function CoursePage({ courseId, onBack, onLesson }) {
-  const [state, setState] = useState({ loading: true, course: null, err: '' })
-  const [shut, setShut] = useState({})
-  useEffect(() => {
-    let live = true
-    setState({ loading: true, course: null, err: '' })
-    api.course(courseId).then((r) => live && setState(r.ok ? { loading: false, course: r.data.course, err: '' } : { loading: false, course: null, err: r.status === 403 ? 'This course is for premium members.' : 'That didn’t load. Try again.' }))
-    return () => { live = false }
-  }, [courseId])
-  const c = state.course
-  const mods = c?.modules || []
-  const folds = mods.length > 1
-  let n = 0
-  return (
-    <main className="stack" style={{ flex: 1, padding: 'clamp(20px,2.6vw,40px) var(--gx) 96px', gap: 'clamp(16px,2vw,28px)' }}>
-      <button type="button" className="lnk" onClick={onBack} style={{ alignSelf: 'flex-start', padding: '14px 18px 14px 0' }}>← GIRLS WHO DESIGN ACCESS</button>
-      {state.loading && <p className="note" role="status">Loading…</p>}
-      {state.err && <p className="err" role="alert">{state.err}</p>}
-      {c && (
-        <>
-          <div className="lz-head" style={{ padding: 0 }}>
-            {c.cover && <img className="lz-cover" src={c.cover} alt="" decoding="async" />}
-            <div className="lz-meta stack" style={{ gap: 10 }}>
-              <span className="eyebrow">COURSE · {c.tier === 'premium' ? 'PREMIUM' : 'FREE'} · {c.lessons} {c.lessons === 1 ? 'LESSON' : 'LESSONS'}</span>
-              <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(40px,min(8.9vw,10vh),104px)', lineHeight: 1 }}>{c.title}</h1>
-              {c.blurb && <p className="note"><Tick t={c.blurb} /></p>}
-            </div>
-          </div>
-          <div className="crs-mods stack" style={{ gap: 14 }}>
-            {mods.map((m, mi) => {
-              const closed = folds && shut[mi]
-              return (
-                <section key={mi} className="crs-mod">
-                  {folds && (
-                    <button type="button" className="crs-mh" aria-expanded={!closed} onClick={() => setShut((s) => ({ ...s, [mi]: !s[mi] }))}>
-                      <span className="disp">{m.title || `Part ${mi + 1}`}</span>
-                      <span className="eyebrow">{m.lessons.length} {m.lessons.length === 1 ? 'LESSON' : 'LESSONS'} {closed ? '＋' : '－'}</span>
-                    </button>
-                  )}
-                  {!closed && (
-                    <ol className="crs-ls">
-                      {m.lessons.map((l) => {
-                        n += 1
-                        return (
-                          <li key={l.id}>
-                            <button type="button" className="crs-l" onClick={() => onLesson(l.id)}>
-                              <span className="crs-n">{String(n).padStart(2, '0')}</span>
-                              <span className="crs-lt">{l.title}</span>
-                              <span className="crs-go" aria-hidden="true">→</span>
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ol>
-                  )}
-                  {closed && (n += m.lessons.length) && null}
-                </section>
-              )
-            })}
-          </div>
-        </>
-      )}
-    </main>
-  )
-}
-
-function LessonPage({ courseId, lessonId, onCourse, onLesson }) {
-  const [state, setState] = useState({ loading: true, data: null, err: '' })
-  useEffect(() => {
-    let live = true
-    setState({ loading: true, data: null, err: '' })
-    api.lesson(courseId, lessonId).then((r) => live && setState(r.ok ? { loading: false, data: r.data, err: '' } : { loading: false, data: null, err: 'That lesson didn’t load. Try again.' }))
-    return () => { live = false }
-  }, [courseId, lessonId])
-  const d = state.data
-  const l = d?.lesson
-  return (
-    <main className="stack" style={{ flex: 1, padding: 'clamp(20px,2.6vw,40px) var(--gx) 96px', gap: 'clamp(16px,2vw,28px)' }}>
-      <button type="button" className="lnk" onClick={onCourse} style={{ alignSelf: 'flex-start', padding: '14px 18px 14px 0' }}>← BACK TO THE COURSE</button>
-      {state.loading && <p className="note" role="status">Loading…</p>}
-      {state.err && <p className="err" role="alert">{state.err}</p>}
-      {l && (
-        <>
-          <div className="stack" style={{ gap: 10 }}>
-            <span className="eyebrow">{l.module ? `${l.module} · ` : ''}LESSON {l.number} OF {l.of}</span>
-            <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(36px,min(7.4vw,9vh),88px)', lineHeight: 1 }}>{l.title}</h1>
-          </div>
-          {l.downloads.length > 0 && (
-            <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
-              {l.downloads.map((f) => <a key={f.url} className="pbtn lz-btn" href={f.url} download>{f.label.toUpperCase()}</a>)}
-            </div>
-          )}
-          <LessonBody lesson={l} />
-          {(d.prev || d.next) && (
-            <nav className="crs-pn" aria-label="Lesson navigation">
-              {d.prev ? <button type="button" className="crs-l" onClick={() => onLesson(d.prev.id)}><span className="crs-n">←</span><span className="crs-lt">{d.prev.title}</span></button> : <span />}
-              {d.next ? <button type="button" className="crs-l" onClick={() => onLesson(d.next.id)}><span className="crs-lt">{d.next.title}</span><span className="crs-n">→</span></button> : <span />}
-            </nav>
-          )}
-        </>
-      )}
-    </main>
-  )
-}
-
-// The Girls Who Design dashboard. Locked: two doors. Unlocked: tiles for every prompt pack you can open, then your courses.
+// The Girls Who Design dashboard. Locked: two doors. Unlocked: tiles for every prompt pack you can open.
 // A premium password opens the free things too, so premium members never log in twice.
-function GwdArea({ gwd, promptCount, onUnlock, onOpen, onCourse, onLibrary }) {
+function GwdArea({ gwd, promptCount, onUnlock, onOpen, onLibrary }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState({})
   const unlocked = gwd?.unlocked || { free: false, premium: false }
   const cfg = gwd?.configured || { free: false, premium: false }
   const packs = gwd?.packs || []
-  const courses = gwd?.courses || []
-  const submit = (tier) => async (pw, clear) => {
+    const submit = (tier) => async (pw, clear) => {
     setBusy(tier || 'door')
     setErr((e) => ({ ...e, [tier || 'door']: '' }))
     const r = await onUnlock(pw, tier)
@@ -641,14 +498,14 @@ function GwdArea({ gwd, promptCount, onUnlock, onOpen, onCourse, onLibrary }) {
   const freeDoor = (
     <div className="pk pk-gwd gwd-area gwd-door">
       <div className="pk-t">For Free Members, Gain Access</div>
-      <div className="pk-d">Free prompt packs and free courses.</div>
+      <div className="pk-d">Free prompt packs.</div>
       {cfg.free || cfg.premium ? <PasswordForm label="Free members password" busy={busy === 'door'} err={err.door} onSubmit={submit(undefined)} cta="GAIN ACCESS" /> : <p className="note">Not open yet. Check back soon.</p>}
     </div>
   )
   const premiumDoor = (
     <div className="pk pk-gwd gwd-area gwd-door">
       <div className="pk-t">For Premium Members, Gain Access</div>
-      <div className="pk-d">Everything free, plus the premium prompt packs and courses.</div>
+      <div className="pk-d">Everything free, plus the premium prompt packs.</div>
       {cfg.premium ? <PasswordForm label="Premium members password" busy={busy === 'premium'} err={err.premium} onSubmit={submit('premium')} cta="GAIN ACCESS" /> : <p className="note">Not open yet. Check back soon.</p>}
     </div>
   )
@@ -687,23 +544,6 @@ function GwdArea({ gwd, promptCount, onUnlock, onOpen, onCourse, onLibrary }) {
             </div>
           ) : (
             <p className="note">Free prompt packs are landing soon.</p>
-          )}
-          <h2 className="disp" style={{ margin: '12px 0 0', fontSize: 'clamp(30px,4.6vw,56px)', lineHeight: 1 }}>Courses</h2>
-          {courses.length ? (
-            <div className="shelf">
-              {courses.map((c) => (
-                <div key={c.id} className="pk pk-live pk-gwd" onClick={() => onCourse(c.id)}>
-                  <span className="own">{c.tier === 'premium' ? 'PRO' : 'FREE'}</span>
-                  <div className="fan">{c.cover ? <img className="crs-img" src={c.cover} alt="" loading="lazy" decoding="async" /> : <div className="gwd-ph"><span className="disp">GWD</span></div>}</div>
-                  <div className="pk-t">{c.title}</div>
-                  <div className="pk-m"><span>{c.lessons} {c.lessons === 1 ? 'lesson' : 'lessons'} · {c.tier === 'premium' ? 'Premium' : 'Free'}</span></div>
-                  <div className="pk-d">{c.blurb}</div>
-                  <button type="button" className="pbtn pb-open">OPEN COURSE</button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="note">Free courses are landing soon.</p>
           )}
           {!unlocked.premium && (
             <>
@@ -896,8 +736,6 @@ function Members() {
   const [product, setProduct] = useState('unposed')
   const [packs, setPacks] = useState({})
   const [packState, setPackState] = useState({ loading: false, err: '' })
-  const [courseId, setCourseId] = useState('')
-  const [lessonId, setLessonId] = useState('')
   const [gwd, setGwd] = useState(null) // Girls Who Design door status (null until loaded)
   const [buying, setBuying] = useState(false)
   const [buyErr, setBuyErr] = useState('')
@@ -1073,7 +911,7 @@ function Members() {
       if (notReady) return <main className="fit stack" style={{ flex: 1, padding: 'var(--gx)', justifyContent: 'center', gap: 16 }}><Mark /><h1 className="disp sn-h">Back <span className="ital pop">soon.</span></h1><p className="note">The members area isn't switched on yet. Check back shortly.</p></main>
       return screen === 'sent' ? <Sent email={email} onBack={() => setScreen('login')} /> : <Login email={email} setEmail={setEmail} busy={sending} err={loginErr} onSend={send} signup={signup} onToggle={() => { setSignup(!signup); setLoginErr('') }} />
     }
-    const showNav = ['library', 'gallery', 'gwd', 'course', 'lesson'].includes(screen)
+    const showNav = screen === 'library' || screen === 'gallery' || screen === 'gwd'
     return (
       <>
         {showNav && <Header me={me} sound={sound} onSound={() => { setSound(!sound); save({ sound: !sound }) }} onLibrary={() => go('library')} onCharacters={() => openDrawer(false)} onSignOut={signOut} />}
@@ -1081,9 +919,7 @@ function Members() {
         {screen === 'library' && (
           <Library me={me} counts={me.counts} gwdOpen={Boolean(gwd?.unlocked?.free)} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={openPack} onBuy={buy} />
         )}
-        {screen === 'gwd' && <GwdArea gwd={gwd} promptCount={me.counts?.gwd || 0} onUnlock={unlockGwd} onOpen={openPack} onCourse={(id) => { setCourseId(id); go('course') }} onLibrary={() => go('library')} />}
-        {screen === 'course' && <CoursePage courseId={courseId} onBack={() => go('gwd')} onLesson={(id) => { setLessonId(id); go('lesson') }} />}
-        {screen === 'lesson' && <LessonPage courseId={courseId} lessonId={lessonId} onCourse={() => go('course')} onLesson={(id) => { setLessonId(id); top() }} />}
+        {screen === 'gwd' && <GwdArea gwd={gwd} promptCount={me.counts?.gwd || 0} onUnlock={unlockGwd} onOpen={openPack} onLibrary={() => go('library')} />}
         {screen === 'gallery' && (
           <Gallery product={product} title={PRODUCT_TITLES[product] || gwd?.packs?.find((x) => x.id === product)?.title || ''} backLabel={product.startsWith('gwd') ? 'GIRLS WHO DESIGN ACCESS' : 'YOUR PRODUCTS'} prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
             onCustomize={() => openDrawer(false)} onLibrary={() => go(product.startsWith('gwd') ? 'gwd' : 'library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
