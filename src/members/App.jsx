@@ -124,7 +124,7 @@ function CharFields({ form, setForm }) {
 }
 
 // ── screens ──────────────────────────────────────────────────────────────────────────
-function Login({ email, setEmail, busy, err, onSend }) {
+function Login({ email, setEmail, busy, err, onSend, signup, onToggle }) {
   return (
     <main className="fit fit-row" style={{ display: 'flex', flex: 1 }}>
       <section className="stack" style={{ flex: '1 1 56%', minWidth: 0, minHeight: 0, padding: 'clamp(18px,3.4vh,44px) var(--gx)', justifyContent: 'space-between', gap: 'clamp(10px,2vh,24px)' }}>
@@ -133,15 +133,25 @@ function Login({ email, setEmail, busy, err, onSend }) {
           <span className="eyebrow">MEMBERS AREA</span>
         </div>
         <div className="stack" style={{ gap: 'clamp(14px,2.6vh,28px)' }}>
-          <h1 className="disp lg-h">Let <span className="ital pop">yourself</span> in.</h1>
-          <p className="note" style={{ maxWidth: 440 }}>Pop in the email you bought with. We'll send a one-time link. No password to forget.</p>
+          {signup
+            ? <h1 className="disp lg-h">Girls Who Design? <span className="ital pop">Hop</span> in.</h1>
+            : <h1 className="disp lg-h">Let <span className="ital pop">yourself</span> in.</h1>}
+          <p className="note" style={{ maxWidth: 440 }}>
+            {signup
+              ? "No purchase needed. Pop in your email and we'll send a one-time link. Tap it and you're in. No password to forget."
+              : "Pop in the email you bought with. We'll send a one-time link. No password to forget."}
+          </p>
           <form onSubmit={onSend} className="stack" style={{ gap: 12, maxWidth: 480 }}>
             <label htmlFor="em" className="eyebrow">YOUR EMAIL</label>
-            <input id="em" type="email" autoComplete="email" required placeholder="the email you bought with" value={email} onChange={(e) => setEmail(e.target.value)}
+            <input id="em" type="email" autoComplete="email" required placeholder={signup ? 'your email' : 'the email you bought with'} value={email} onChange={(e) => setEmail(e.target.value)}
               style={{ background: 'transparent', border: 0, borderBottom: '2px solid #fff', color: '#fff', fontSize: 20, padding: '8px 0', width: '100%', outline: 'none' }} />
             {err && <p className="err" role="alert">{err}</p>}
-            <button type="submit" disabled={busy} className="solid" style={{ alignSelf: 'flex-start', padding: '16px 28px', fontSize: 13 }}>{busy ? 'SENDING…' : 'SEND ME THE LINK →'}</button>
+            <button type="submit" disabled={busy} className="solid" style={{ alignSelf: 'flex-start', padding: '16px 28px', fontSize: 13 }}>{busy ? 'SENDING…' : signup ? 'SIGN ME UP →' : 'SEND ME THE LINK →'}</button>
           </form>
+          <p className="note" style={{ margin: 0, fontSize: 15 }}>
+            {signup ? 'Already have an account? ' : 'Coming from Girls Who Design? '}
+            <button type="button" className="lnk lnk-inline" onClick={onToggle}>{signup ? 'Log in here.' : 'Sign up here.'}</button>
+          </p>
         </div>
         <p style={{ margin: 0, fontSize: 12, color: '#a3a3a3' }}>The link lasts 30 minutes. Can't see it? Check spam. It's shy. New here? Use any email and you can buy a pack once you're in.</p>
       </section>
@@ -697,6 +707,7 @@ function Members() {
   const [email, setEmail] = useState('')
   const [sending, setSending] = useState(false)
   const [loginErr, setLoginErr] = useState('')
+  const [signup, setSignup] = useState(false) // the "Coming from Girls Who Design? Sign up here." view of the login page
   const [chars, setChars] = useState([])
   const [activeId, setActiveId] = useState(null)
   const [sound, setSound] = useState(true)
@@ -882,7 +893,7 @@ function Members() {
   const body = (() => {
     if (!me) {
       if (notReady) return <main className="fit stack" style={{ flex: 1, padding: 'var(--gx)', justifyContent: 'center', gap: 16 }}><Mark /><h1 className="disp sn-h">Back <span className="ital pop">soon.</span></h1><p className="note">The members area isn't switched on yet. Check back shortly.</p></main>
-      return screen === 'sent' ? <Sent email={email} onBack={() => setScreen('login')} /> : <Login email={email} setEmail={setEmail} busy={sending} err={loginErr} onSend={send} />
+      return screen === 'sent' ? <Sent email={email} onBack={() => setScreen('login')} /> : <Login email={email} setEmail={setEmail} busy={sending} err={loginErr} onSend={send} signup={signup} onToggle={() => { setSignup(!signup); setLoginErr('') }} />
     }
     const showNav = screen === 'library' || screen === 'gallery' || screen === 'gwd'
     return (
