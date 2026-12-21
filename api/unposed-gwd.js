@@ -3,20 +3,26 @@
 //   POST { password, tier? } → try a password. No tier = the front door (accepts the free OR the premium password);
 //          tier 'premium' = the premium door. A right answer sets the signed gwd_pass cookie.
 // Passwords are Vercel env vars (GWD_FREE_PASSWORD, GWD_PREMIUM_PASSWORD). A door with no password set stays shut.
-import { json, ready, sameOrigin, sessionEmail, packCount, gwdTiers, gwdCookie, gwdMatches, gwdConfigured } from './_lib/unposed.js'
+import { json, ready, sameOrigin, sessionEmail, packCount, gwdTiers, gwdCookie, gwdMatches, gwdConfigured, GWD_PACKS, courseIds, course, lessonCount } from './_lib/unposed.js'
 
 // Best-effort brute-force brake: 8 wrong guesses per 15 minutes per member, per server instance.
 const misses = new Map()
 const tooMany = (email) => (misses.get(email) || []).filter((t) => Date.now() - t < 15 * 60e3).length >= 8
 const miss = (email) => misses.set(email, [...(misses.get(email) || []).filter((t) => Date.now() - t < 15 * 60e3), Date.now()])
 
+// Everything the dashboard shows: which doors are open, plus the packs and courses behind them. Free members get the free ones;
+// premium members get the free ones AND the premium ones, with no second login. Lesson text is not in here, only the outline counts.
 function status(request, email) {
   const unlocked = gwdTiers(request, email)
-  return {
-    configured: gwdConfigured(),
-    unlocked,
-    counts: { free: unlocked.free ? packCount('gwdfree') : null, premium: unlocked.premium ? packCount('gwdpremium') : null },
-  }
+  const packs = Object.entries(GWD_PACKS)
+    .filter(([, p]) => unlocked[p.tier])
+    .map(([id, p]) => ({ id, tier: p.tier, title: p.title, blurb: p.blurb, count: packCount(id), tile: (p.tile || []).map((n) => `/api/unposed-img?id=${id}&n=${n}`) }))
+  const courses = courseIds()
+    .map((id) => course(id))
+    .filter((c) => c && unlocked[c.tier])
+    .map((c) => ({ id: c.id, tier: c.tier, title: c.title, blurb: c.blurb || '', lessons: lessonCount(c), cover: c.hasCover ? `/api/unposed-lesson?course=${c.id}&file=cover` : null }))
+  const order = (a, b) => (a.tier === b.tier ? 0 : a.tier === 'free' ? -1 : 1)
+  return { configured: gwdConfigured(), unlocked, packs: packs.sort(order), courses: courses.sort(order) }
 }
 
 export async function GET(request) {

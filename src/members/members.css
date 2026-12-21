@@ -206,3 +206,23 @@ a.lz-btn:hover,a.lz-btn:focus-visible{background:#fff;color:#000}
 .lz-steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:640px;font-size:16px;line-height:1.5;color:#d4d4d4}
 .lz-cmds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-width:640px;font-size:15px;line-height:1.5;color:#d4d4d4}
 .lz-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;padding:2px 7px;background:#1a1a1a;border:1px solid #2e2e2e;color:#fff}
+
+/* GWD course dashboard: course tiles, module + lesson lists, prev/next */
+.crs-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border:1px solid #2a2a2a}
+.gwd-door{min-height:0}
+.gwd-door .pk-t{font-size:20px}
+.lz-bul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-width:640px;font-size:16px;line-height:1.5;color:#d4d4d4}
+.crs-mod{border:1px solid #2a2a2a;background:#0b0b0b}
+.crs-mh{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;color:#fff;cursor:pointer;padding:16px clamp(14px,2vw,24px);text-align:left}
+.crs-mh .disp{font-size:clamp(24px,3vw,36px);line-height:1}
+.crs-mh:focus-visible,.crs-l:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.crs-ls{list-style:none;margin:0;padding:0}
+.crs-ls li+li,.crs-mh+.crs-ls{border-top:1px solid #2a2a2a}
+.crs-l{width:100%;display:flex;align-items:center;gap:16px;background:none;border:0;color:#fff;cursor:pointer;padding:16px clamp(14px,2vw,24px);text-align:left;font-size:16px;transition:background-color .15s ease,color .15s ease}
+.crs-l:hover{background:#fff;color:#000}
+.crs-n{font-size:12px;font-weight:700;letter-spacing:.14em;color:#a3a3a3;min-width:28px}
+.crs-l:hover .crs-n{color:#000}
+.crs-lt{flex:1;min-width:0}
+.crs-pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.crs-pn .crs-l{border:1px solid #2a2a2a;justify-content:space-between}
+@media (max-width:640px){.crs-pn{grid-template-columns:1fr}}
