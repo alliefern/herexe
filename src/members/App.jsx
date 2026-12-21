@@ -352,9 +352,15 @@ function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
   const frostOwned = me.owned.includes('frostbite')
   const frostOpen = frostOwned && counts.frostbite > 0
   const showFrost = counts.frostbite > 0 || frostOwned
+  // Every prompt on the site, across all packs, so it grows by itself as packs drop.
+  const total = (counts.unposed || 0) + (counts.boss || 0) + (counts.frostbite || 0)
   return (
     <main className="stack" style={{ flex: 1, overflowX: 'clip', padding: 'clamp(20px,2.6vw,40px) var(--gx) 96px', gap: 'clamp(16px,2vw,28px)' }}>
       <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(44px,min(8.9vw,10vh),104px)', lineHeight: 1 }}>Your products</h1>
+      <p role="status" aria-label={`${total} prompts available`} style={{ margin: 0, display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '4px 14px' }}>
+        <span className="disp" aria-hidden="true" style={{ fontSize: 'clamp(44px,6vw,80px)', lineHeight: 0.85 }}>{total}</span>
+        <span className="eyebrow" aria-hidden="true">PROMPTS AVAILABLE</span>
+      </p>
       {unlocking && <p className="note" role="status">Payment received. Unlocking your prompts…</p>}
       {buyErr && <p className="err" role="alert">{buyErr}</p>}
       <div className="shelf">
