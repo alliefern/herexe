@@ -9,7 +9,6 @@ import BOSS_ENC from '../_data/boss.enc.js'
 import FROSTBITE_ENC from '../_data/frostbite.enc.js'
 import GWDBARBIE_ENC from '../_data/gwdbarbie.enc.js'
 import GWDBARBIE_IMG from '../_data/gwdbarbie.img.js'
-import COURSES_ENC, { FILES as COURSE_FILES } from '../_data/gwdcourses.enc.js'
 
 export { db }
 export const PRODUCTS = {
@@ -180,29 +179,6 @@ export function packImage(id, n) {
   const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.UNPOSED_DATA_KEY, 'base64'), buf.subarray(0, 12))
   d.setAuthTag(buf.subarray(12, 28))
   return Buffer.concat([d.update(buf.subarray(28)), d.final()])
-}
-// Girls Who Design courses: each one is sealed on its own (title, modules, every lesson) with its cover and downloads, see scripts/encrypt-courses.mjs.
-// tier and id stay readable so we know which door a course sits behind without decrypting it.
-const openBlob = (b64) => {
-  const buf = Buffer.from(b64, 'base64')
-  const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.UNPOSED_DATA_KEY, 'base64'), buf.subarray(0, 12))
-  d.setAuthTag(buf.subarray(12, 28))
-  return Buffer.concat([d.update(buf.subarray(28)), d.final()])
-}
-const courseCache = {}
-export const courseTier = (id) => COURSES_ENC.find((c) => c.id === id)?.tier || null
-export function course(id) {
-  const c = COURSES_ENC.find((x) => x.id === id)
-  if (!c) return null
-  if (!courseCache[id]) courseCache[id] = { tier: c.tier, ...JSON.parse(openBlob(c.blob).toString('utf8')) }
-  return courseCache[id]
-}
-export const courseIds = () => COURSES_ENC.map((c) => c.id)
-export const lessonCount = (c) => c.modules.reduce((n, m) => n + m.lessons.length, 0)
-// One file of a course ('cover', or a lesson download key). Returns { buf, name } or null.
-export function courseFile(id, key) {
-  const f = COURSE_FILES[id]?.[key]
-  return f ? { buf: openBlob(f.data), name: f.name } : null
 }
 export const packCount = (id = 'unposed') => {
   try {
