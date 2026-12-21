@@ -10,6 +10,7 @@ import FROSTBITE_ENC from '../_data/frostbite.enc.js'
 import GWDFREE_ENC from '../_data/gwdfree.enc.js'
 import GWDPREMIUM_ENC from '../_data/gwdpremium.enc.js'
 import GWDPREMIUM_IMG from '../_data/gwdpremium.img.js'
+import LESSONS_ENC, { FILES as LESSON_FILES } from '../_data/gwdlessons.enc.js'
 
 export { db }
 export const PRODUCTS = {
@@ -180,6 +181,23 @@ export function packImage(id, n) {
   const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.UNPOSED_DATA_KEY, 'base64'), buf.subarray(0, 12))
   d.setAuthTag(buf.subarray(12, 28))
   return Buffer.concat([d.update(buf.subarray(28)), d.final()])
+}
+// Girls Who Design lessons (premium door): text, plus a cover and downloadable files, all encrypted (scripts/encrypt-lessons.mjs).
+const openBlob = (b64) => {
+  const buf = Buffer.from(b64, 'base64')
+  const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.UNPOSED_DATA_KEY, 'base64'), buf.subarray(0, 12))
+  d.setAuthTag(buf.subarray(12, 28))
+  return Buffer.concat([d.update(buf.subarray(28)), d.final()])
+}
+let lessonCache
+export function lessons() {
+  if (!lessonCache) lessonCache = JSON.parse(openBlob(LESSONS_ENC).toString('utf8'))
+  return lessonCache
+}
+// One file of one lesson ('cover', 'skill', ...). Returns { buf, name } or null.
+export function lessonFile(id, file) {
+  const f = LESSON_FILES[id]?.[file]
+  return f ? { buf: openBlob(f.data), name: f.name } : null
 }
 export const packCount = (id = 'unposed') => {
   try {

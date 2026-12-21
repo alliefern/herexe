@@ -190,3 +190,19 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 /* "Sign up here." sits inline in a sentence: no big padding, underlined like a link, in-place hover only */
 .lnk-inline{padding:0;font-size:inherit;letter-spacing:.02em;text-transform:none;text-decoration:underline;text-underline-offset:4px;color:var(--pink,#ffa6dc)}
 .lnk-inline:hover{color:#fff}
+
+
+/* GWD lessons (premium door). In-place hovers only: no lift, no glow. */
+.gwd-lessons{margin-top:clamp(8px,2vw,28px);padding-top:clamp(20px,3vw,36px);border-top:1px solid #2e2e2e;max-width:1100px}
+.lz{border:1px solid #2a2a2a;background:#0b0b0b;display:flex;flex-direction:column}
+.lz-head{display:flex;flex-wrap:wrap;gap:clamp(16px,2.4vw,32px);padding:clamp(14px,2vw,24px)}
+.lz-cover{flex:1 1 420px;min-width:0;width:100%;max-width:560px;height:auto;align-self:flex-start;display:block;border:1px solid #2a2a2a}
+.lz-meta{flex:1 1 280px;min-width:0;justify-content:center}
+.lz-btn{margin-top:0;width:auto;padding:14px 22px;display:inline-block}
+a.lz-btn{color:#fff;text-decoration:none;background:transparent}
+a.lz-btn:hover,a.lz-btn:focus-visible{background:#fff;color:#000}
+.lz-body{padding:clamp(14px,2vw,24px);border-top:1px solid #2a2a2a}
+.lz-h{margin:0;font-size:12px;letter-spacing:.22em;font-weight:700;text-transform:uppercase;color:var(--pink,#ffa6dc)}
+.lz-steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;max-width:640px;font-size:16px;line-height:1.5;color:#d4d4d4}
+.lz-cmds{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-width:640px;font-size:15px;line-height:1.5;color:#d4d4d4}
+.lz-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;padding:2px 7px;background:#1a1a1a;border:1px solid #2e2e2e;color:#fff}
