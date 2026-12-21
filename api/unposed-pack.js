@@ -1,4 +1,4 @@
-// GET /api/unposed-pack?id=unposed|boss|frostbite|gwdfree|gwdpremium — the prompt text. Only for a signed-in email that owns the pack
+// GET /api/unposed-pack?id=unposed|boss|frostbite|gwd* — the prompt text. Only for a signed-in email that owns the pack
 // (or, for the gwd* packs, one that has opened that password door).
 import { json, ready, sessionEmail, owns, pack, PRODUCTS, GWD_PACKS, gwdTiers } from './_lib/unposed.js'
 
@@ -9,7 +9,7 @@ export async function GET(request) {
   const id = new URL(request.url).searchParams.get('id') || 'unposed'
   if (GWD_PACKS[id]) {
     // Girls Who Design areas are opened with a password, not a purchase.
-    if (!gwdTiers(request, email)[GWD_PACKS[id]]) return json({ error: 'locked' }, 403)
+    if (!gwdTiers(request, email)[GWD_PACKS[id].tier]) return json({ error: 'locked' }, 403)
     return json({ prompts: pack(id) })
   }
   if (!PRODUCTS[id]) return json({ error: 'Unknown pack.' }, 404)

@@ -7,10 +7,9 @@ import { siteUrl } from './clients.js'
 import ENC from '../_data/unposed.enc.js'
 import BOSS_ENC from '../_data/boss.enc.js'
 import FROSTBITE_ENC from '../_data/frostbite.enc.js'
-import GWDFREE_ENC from '../_data/gwdfree.enc.js'
-import GWDPREMIUM_ENC from '../_data/gwdpremium.enc.js'
-import GWDPREMIUM_IMG from '../_data/gwdpremium.img.js'
-import LESSONS_ENC, { FILES as LESSON_FILES } from '../_data/gwdlessons.enc.js'
+import GWDBARBIE_ENC from '../_data/gwdbarbie.enc.js'
+import GWDBARBIE_IMG from '../_data/gwdbarbie.img.js'
+import COURSES_ENC, { FILES as COURSE_FILES } from '../_data/gwdcourses.enc.js'
 
 export { db }
 export const PRODUCTS = {
@@ -19,7 +18,7 @@ export const PRODUCTS = {
   // Free pack: no checkout. People claim it with their email (api/unposed-free.js) and open it from their sign-in link.
   frostbite: { id: 'frostbite', title: 'FROSTBITE', cents: 0, currency: 'usd', blurb: 'A free photo prompt pack.', sellable: false, free: true },
 }
-const ENCS = { unposed: ENC, boss: BOSS_ENC, frostbite: FROSTBITE_ENC, gwdfree: GWDFREE_ENC, gwdpremium: GWDPREMIUM_ENC }
+const ENCS = { unposed: ENC, boss: BOSS_ENC, frostbite: FROSTBITE_ENC, gwdbarbie: GWDBARBIE_ENC }
 // Optional "add to this sale" items offered on /unposed after the main button.
 // An add-on is only sellable when live is true. Buying one unlocks it through the webhook (metadata.addons).
 // Each pack is the other's $5 upsell: UPSELL[productOnSalePage] = the add-on id offered after the main button.
@@ -173,7 +172,7 @@ export function pack(id = 'unposed') {
 }
 // Members-only photos for a pack, encrypted the same way (see scripts/encrypt-unposed-images.mjs). n is 1-based.
 // Served only by api/unposed-img.js, after the same access check as the prompts. Returns a Buffer, or null.
-const IMGS = { gwdpremium: GWDPREMIUM_IMG }
+const IMGS = { gwdbarbie: GWDBARBIE_IMG }
 export function packImage(id, n) {
   const blob = IMGS[id]?.[n - 1]
   if (!blob) return null
@@ -182,21 +181,27 @@ export function packImage(id, n) {
   d.setAuthTag(buf.subarray(12, 28))
   return Buffer.concat([d.update(buf.subarray(28)), d.final()])
 }
-// Girls Who Design lessons (premium door): text, plus a cover and downloadable files, all encrypted (scripts/encrypt-lessons.mjs).
+// Girls Who Design courses: each one is sealed on its own (title, modules, every lesson) with its cover and downloads, see scripts/encrypt-courses.mjs.
+// tier and id stay readable so we know which door a course sits behind without decrypting it.
 const openBlob = (b64) => {
   const buf = Buffer.from(b64, 'base64')
   const d = createDecipheriv('aes-256-gcm', Buffer.from(process.env.UNPOSED_DATA_KEY, 'base64'), buf.subarray(0, 12))
   d.setAuthTag(buf.subarray(12, 28))
   return Buffer.concat([d.update(buf.subarray(28)), d.final()])
 }
-let lessonCache
-export function lessons() {
-  if (!lessonCache) lessonCache = JSON.parse(openBlob(LESSONS_ENC).toString('utf8'))
-  return lessonCache
+const courseCache = {}
+export const courseTier = (id) => COURSES_ENC.find((c) => c.id === id)?.tier || null
+export function course(id) {
+  const c = COURSES_ENC.find((x) => x.id === id)
+  if (!c) return null
+  if (!courseCache[id]) courseCache[id] = { tier: c.tier, ...JSON.parse(openBlob(c.blob).toString('utf8')) }
+  return courseCache[id]
 }
-// One file of one lesson ('cover', 'skill', ...). Returns { buf, name } or null.
-export function lessonFile(id, file) {
-  const f = LESSON_FILES[id]?.[file]
+export const courseIds = () => COURSES_ENC.map((c) => c.id)
+export const lessonCount = (c) => c.modules.reduce((n, m) => n + m.lessons.length, 0)
+// One file of a course ('cover', or a lesson download key). Returns { buf, name } or null.
+export function courseFile(id, key) {
+  const f = COURSE_FILES[id]?.[key]
   return f ? { buf: openBlob(f.data), name: f.name } : null
 }
 export const packCount = (id = 'unposed') => {
@@ -212,7 +217,12 @@ export const packCount = (id = 'unposed') => {
 // Getting one right sets a signed cookie tied to the signed-in email. The cookie also carries a fingerprint of the
 // password it was issued for, so changing a password in Vercel locks out everyone who used the old one.
 // Premium implies free: someone with the premium password never needs the free one.
-export const GWD_PACKS = { gwdfree: 'free', gwdpremium: 'premium' }
+// Girls Who Design prompt packs. Each is a tile on the dashboard. Add one: encrypt its prompts (scripts/encrypt-unposed.mjs, pack name
+// letters only, starting with gwd), import it into ENCS/IMGS above, then list it here. tier: 'free' (free door) or 'premium' (premium door).
+// tile: the two photo numbers that fan out on the tile. The pack id must start with "gwd".
+export const GWD_PACKS = {
+  gwdbarbie: { tier: 'premium', title: 'BARBIE: IRL', blurb: 'Ten photo prompts where she’s the only real thing in a life-size toy world.', tile: [1, 2] },
+}
 export const GWD_COOKIE = 'gwd_pass'
 const GWD_DAYS = 7
 const gwdPw = (tier) => process.env[tier === 'premium' ? 'GWD_PREMIUM_PASSWORD' : 'GWD_FREE_PASSWORD'] || ''
