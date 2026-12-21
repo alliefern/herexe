@@ -7,6 +7,8 @@ import { siteUrl } from './clients.js'
 import ENC from '../_data/unposed.enc.js'
 import BOSS_ENC from '../_data/boss.enc.js'
 import FROSTBITE_ENC from '../_data/frostbite.enc.js'
+import GWDFREE_ENC from '../_data/gwdfree.enc.js'
+import GWDPREMIUM_ENC from '../_data/gwdpremium.enc.js'
 
 export { db }
 export const PRODUCTS = {
@@ -15,7 +17,7 @@ export const PRODUCTS = {
   // Free pack: no checkout. People claim it with their email (api/unposed-free.js) and open it from their sign-in link.
   frostbite: { id: 'frostbite', title: 'FROSTBITE', cents: 0, currency: 'usd', blurb: 'A free photo prompt pack.', sellable: false, free: true },
 }
-const ENCS = { unposed: ENC, boss: BOSS_ENC, frostbite: FROSTBITE_ENC }
+const ENCS = { unposed: ENC, boss: BOSS_ENC, frostbite: FROSTBITE_ENC, gwdfree: GWDFREE_ENC, gwdpremium: GWDPREMIUM_ENC }
 // Optional "add to this sale" items offered on /unposed after the main button.
 // An add-on is only sellable when live is true. Buying one unlocks it through the webhook (metadata.addons).
 // Each pack is the other's $5 upsell: UPSELL[productOnSalePage] = the add-on id offered after the main button.
@@ -173,6 +175,53 @@ export const packCount = (id = 'unposed') => {
   } catch {
     return 0
   }
+}
+
+// ── Girls Who Design access: two password doors (free, then premium) ─────────────────
+// Passwords live ONLY in Vercel env vars (GWD_FREE_PASSWORD, GWD_PREMIUM_PASSWORD), never in code.
+// Getting one right sets a signed cookie tied to the signed-in email. The cookie also carries a fingerprint of the
+// password it was issued for, so changing a password in Vercel locks out everyone who used the old one.
+// Premium implies free: someone with the premium password never needs the free one.
+export const GWD_PACKS = { gwdfree: 'free', gwdpremium: 'premium' }
+export const GWD_COOKIE = 'gwd_pass'
+const GWD_DAYS = 7
+const gwdPw = (tier) => process.env[tier === 'premium' ? 'GWD_PREMIUM_PASSWORD' : 'GWD_FREE_PASSWORD'] || ''
+const gwdTag = (tier) => createHash('sha256').update(`gwd:${tier}:${gwdPw(tier)}`).digest('base64url').slice(0, 16)
+export const gwdConfigured = () => ({ free: Boolean(gwdPw('free')), premium: Boolean(gwdPw('premium')) })
+
+export function gwdTiers(request, email) {
+  const out = { free: false, premium: false }
+  if (!email || !process.env.UNPOSED_SESSION_SECRET) return out
+  const raw = (request.headers.get('cookie') || '').split(/;\s*/).find((c) => c.startsWith(GWD_COOKIE + '='))
+  if (!raw) return out
+  const [body, sig] = raw.slice(GWD_COOKIE.length + 1).split('.')
+  if (!body || !sig || !safeEq(sig, mac(body))) return out
+  try {
+    const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'))
+    if (!(p.x > Date.now()) || p.e !== email) return out
+    if (gwdPw('free') && p.t?.free === gwdTag('free')) out.free = true
+    if (gwdPw('premium') && p.t?.premium === gwdTag('premium')) out.premium = true
+  } catch {
+    /* bad cookie: nothing unlocked */
+  }
+  if (out.premium) out.free = true
+  return out
+}
+
+export function gwdCookie(email, unlocked) {
+  const t = {}
+  if (unlocked.free && gwdPw('free')) t.free = gwdTag('free')
+  if (unlocked.premium && gwdPw('premium')) t.premium = gwdTag('premium')
+  const body = b64(JSON.stringify({ e: email, t, x: Date.now() + GWD_DAYS * 864e5 }))
+  return `${GWD_COOKIE}=${body}.${mac(body)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${GWD_DAYS * 86400}`
+}
+
+// Constant-time compare (both sides hashed first so lengths match).
+export function gwdMatches(tier, input) {
+  const pw = gwdPw(tier)
+  if (!pw || !input) return false
+  const h = (v) => createHash('sha256').update(String(v)).digest()
+  return timingSafeEqual(h(pw), h(input))
 }
 
 // ── email (Resend) ───────────────────────────────────────────────────────────────────

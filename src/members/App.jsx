@@ -11,7 +11,11 @@ const FIELDS = [
   { key: 'traits', q: 'What are some defining characteristics of your character?', hint: 'Face, build, vibe.', ph: 'Tall, strong brows, dry sense of humor', multi: true },
   { key: 'unique', q: 'Do they have anything unique about them that has to be maintained?', hint: 'Freckles, a scar, a tattoo. Anything that must stay the same.', ph: 'Light freckles across the nose, a small beauty mark above the lip', multi: true },
 ]
-const PRODUCT_TITLES = { unposed: 'Unposed', boss: 'She’s the Boss', frostbite: 'Frostbite' }
+const PRODUCT_TITLES = { unposed: 'Unposed', boss: 'She’s the Boss', frostbite: 'Frostbite', gwdfree: 'GWD Free', gwdpremium: 'GWD Premium' }
+// Girls Who Design access. Drop tile photos here (public paths, e.g. '/gwd/tile-1.webp') and the tile fans them out like the
+// other products. With none, the tile shows a placeholder panel.
+const GWD_TILE_IMAGES = []
+const GWD_DESC = 'Free and premium access for those who are part of the school membership.'
 // A line of how-to under a pack's title (shown only where listed).
 const PACK_NOTES = {
   frostbite: 'Upload your identity photo as Image 1. Copy from “Create” through the aspect ratio for one photograph. Use the same identity photo for the lift series (05–07), sunny knitwear pair (13–14), getting-ready sequence (18–19), ruched dress pair (28–29) and resort pair (34–35).',
@@ -344,7 +348,7 @@ function MemberCount({ n }) {
   )
 }
 
-function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
+function Library({ me, counts, gwdOpen, buying, buyErr, unlocking, onOpen, onBuy }) {
   const owned = me.owned.includes('unposed')
   const price = PRICE(me.prices.unposed)
   const boss = me.owned.includes('boss')
@@ -399,12 +403,101 @@ function Library({ me, counts, buying, buyErr, unlocking, onOpen, onBuy }) {
             <button type="button" className="pbtn pb-open">{frostOpen ? 'OPEN COLLECTION' : frostOwned ? 'DROPPING SOON' : 'GET IT FREE'}</button>
           </div>
         )}
+        <div className="pk pk-live pk-gwd" onClick={() => onOpen('gwd')}>
+          {gwdOpen && <span className="own">UNLOCKED</span>}
+          {GWD_TILE_IMAGES.length >= 2 ? (
+            <div className="fan">
+              <img className="fl fl0" style={{ zIndex: 10 }} src={GWD_TILE_IMAGES[0]} alt="" />
+              <img className="fl fl1" style={{ zIndex: 9 }} src={GWD_TILE_IMAGES[1]} alt="" />
+            </div>
+          ) : (
+            <div className="fan"><div className="gwd-ph"><span className="disp">GWD</span></div></div>
+          )}
+          <div className="pk-t">Girls Who Design access</div>
+          <div className="pk-m"><span>Members only</span></div>
+          <div className="pk-d">{GWD_DESC}</div>
+          <button type="button" className="pbtn pb-open">{gwdOpen ? 'OPEN' : 'ENTER PASSWORD'}</button>
+        </div>
       </div>
     </main>
   )
 }
 
-function Gallery({ product, prompts, err, loading, active, filter, setFilter, copied, onCopy, onCustomize, onLibrary, menu, setMenu, chars, setActive, onNew, onEdit, tickFn }) {
+// ── Girls Who Design access: a front-door password, then a free area and a premium area (own password) ──
+function PasswordForm({ label, busy, err, onSubmit, cta }) {
+  const [pw, setPw] = useState('')
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (pw.trim()) onSubmit(pw.trim(), () => setPw('')) }} className="stack" style={{ gap: 12, maxWidth: 420 }}>
+      <label className="eyebrow" htmlFor={'pw-' + label}>{label}</label>
+      <input id={'pw-' + label} className="fld" type="password" autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Password" style={{ marginTop: 0 }} />
+      {err && <p className="err" role="alert">{err}</p>}
+      <button type="submit" className="pbtn pb-open" disabled={busy || !pw.trim()} style={{ marginTop: 0 }}>{busy ? 'CHECKING…' : cta}</button>
+    </form>
+  )
+}
+
+function GwdArea({ gwd, onUnlock, onOpen, onLibrary }) {
+  const [busy, setBusy] = useState('')
+  const [err, setErr] = useState({})
+  const unlocked = gwd?.unlocked || { free: false, premium: false }
+  const cfg = gwd?.configured || { free: false, premium: false }
+  const counts = gwd?.counts || {}
+  const submit = (tier) => async (pw, clear) => {
+    setBusy(tier || 'door')
+    setErr((e) => ({ ...e, [tier || 'door']: '' }))
+    const r = await onUnlock(pw, tier)
+    setBusy('')
+    if (r.ok) clear()
+    else setErr((e) => ({ ...e, [tier || 'door']: r.data?.error || 'That didn’t work. Try again.' }))
+  }
+  const area = (tier, title, desc, n) => (
+    <div className="pk pk-live pk-gwd gwd-area" onClick={n > 0 ? () => onOpen(tier === 'free' ? 'gwdfree' : 'gwdpremium') : undefined}>
+      <div className="pk-t">{title}</div>
+      <div className="pk-m"><span>{n > 0 ? `${n} prompts` : 'Prompts landing soon'}</span></div>
+      <div className="pk-d">{desc}</div>
+      <button type="button" className="pbtn pb-open" disabled={!(n > 0)} style={n > 0 ? undefined : { opacity: 0.45, cursor: 'default' }}>{n > 0 ? 'OPEN' : 'COMING SOON'}</button>
+    </div>
+  )
+  return (
+    <main className="stack" style={{ flex: 1, padding: 'clamp(20px,2.6vw,40px) var(--gx) 96px', gap: 'clamp(16px,2vw,28px)' }}>
+      <button type="button" className="lnk" onClick={onLibrary} style={{ alignSelf: 'flex-start', padding: '14px 18px 14px 0' }}>← YOUR PRODUCTS</button>
+      <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(40px,min(8.9vw,10vh),104px)', lineHeight: 1 }}>Girls Who Design access</h1>
+      <p className="note">{GWD_DESC}</p>
+      {!gwd ? (
+        <p className="note" role="status">Loading…</p>
+      ) : !unlocked.free ? (
+        cfg.free || cfg.premium ? (
+          <PasswordForm label="Girls Who Design password" busy={busy === 'door'} err={err.door} onSubmit={submit(undefined)} cta="UNLOCK" />
+        ) : (
+          <p className="note" role="status">This door isn’t open yet. Check back soon.</p>
+        )
+      ) : (
+        <>
+          <div className="shelf gwd-shelf">
+            {area('free', 'Free prompts', 'Every free Girls Who Design prompt, all in one place.', counts.free || 0)}
+            {unlocked.premium ? (
+              area('premium', 'Premium prompts', 'The premium Girls Who Design prompts.', counts.premium || 0)
+            ) : (
+              <div className="pk pk-gwd gwd-area">
+                <div className="pk-t">Premium prompts</div>
+                <div className="pk-m"><span>Premium members only</span></div>
+                {cfg.premium ? (
+                  <div style={{ marginTop: 12 }}>
+                    <PasswordForm label="Premium password" busy={busy === 'premium'} err={err.premium} onSubmit={submit('premium')} cta="UNLOCK PREMIUM" />
+                  </div>
+                ) : (
+                  <div className="pk-d">Premium isn’t open yet. Check back soon.</div>
+                )}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </main>
+  )
+}
+
+function Gallery({ product, backLabel = 'YOUR PRODUCTS', prompts, err, loading, active, filter, setFilter, copied, onCopy, onCustomize, onLibrary, menu, setMenu, chars, setActive, onNew, onEdit, tickFn }) {
   const keys = useMemo(() => {
     const c = {}
     prompts.forEach((p) => (p.tags || []).forEach((t) => (c[t] = (c[t] || 0) + 1)))
@@ -427,8 +520,8 @@ function Gallery({ product, prompts, err, loading, active, filter, setFilter, co
   return (
     <main className="stack" style={{ flex: 1 }}>
       <section className="stack" style={{ padding: '20px var(--gx) 24px', gap: 12 }}>
-        <button type="button" className="lnk" onClick={onLibrary} style={{ alignSelf: 'flex-start', padding: '14px 18px 14px 0', position: 'relative', zIndex: 3 }}>← YOUR PRODUCTS</button>
-        <h1 className="disp" style={{ margin: 0, fontSize: product === 'boss' ? 'clamp(40px,8.6vw,124px)' : 'clamp(52px,13.9vw,200px)', lineHeight: 0.85 }}>{PRODUCT_TITLES[product]}</h1>
+        <button type="button" className="lnk" onClick={onLibrary} style={{ alignSelf: 'flex-start', padding: '14px 18px 14px 0', position: 'relative', zIndex: 3 }}>← {backLabel}</button>
+        <h1 className="disp" style={{ margin: 0, fontSize: product === 'boss' || product.startsWith('gwd') ? 'clamp(40px,8.6vw,124px)' : 'clamp(52px,13.9vw,200px)', lineHeight: 0.85 }}>{PRODUCT_TITLES[product]}</h1>
         {PACK_NOTES[product] && <p style={{ margin: '6px 0 0', maxWidth: 720, fontSize: 14, lineHeight: 1.55, color: '#a3a3a3' }}>{PACK_NOTES[product]}</p>}
       </section>
 
@@ -495,8 +588,8 @@ function Gallery({ product, prompts, err, loading, active, filter, setFilter, co
       })}
 
       <footer style={{ padding: '40px var(--gx)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, fontSize: 12, letterSpacing: '.18em', fontWeight: 700, color: '#a3a3a3' }}>
-        <span>{PRODUCT_TITLES[product].toUpperCase()} · A HER.EXE PROMPT PACK</span>
-        <button className="lnk" onClick={onLibrary}>← BACK TO YOUR PRODUCTS</button>
+        <span>{PRODUCT_TITLES[product].toUpperCase()} · {product.startsWith('gwd') ? 'GIRLS WHO DESIGN' : 'A HER.EXE PROMPT PACK'}</span>
+        <button className="lnk" onClick={onLibrary}>← BACK TO {backLabel}</button>
         <p style={{ margin: 0, flexBasis: '100%', maxWidth: 640, fontSize: 12, fontWeight: 400, letterSpacing: 0, lineHeight: 1.6, color: '#8a8a8a' }}>Every photo here is AI-generated. Results change from run to run, so treat each prompt as a starting point.</p>
       </footer>
     </main>
@@ -582,6 +675,7 @@ function Members() {
   const [product, setProduct] = useState('unposed')
   const [packs, setPacks] = useState({})
   const [packState, setPackState] = useState({ loading: false, err: '' })
+  const [gwd, setGwd] = useState(null) // Girls Who Design door status (null until loaded)
   const [buying, setBuying] = useState(false)
   const [buyErr, setBuyErr] = useState('')
   const [unlocking, setUnlocking] = useState(false)
@@ -645,7 +739,7 @@ function Members() {
       if (r.ok) {
         setPacks((x) => ({ ...x, [product]: r.data.prompts }))
         setPackState({ loading: false, err: '' })
-      } else setPackState({ loading: false, err: r.status === 401 ? 'Your session ended. Sign in again.' : 'Couldn’t load your prompts. Refresh and try again.' })
+      } else setPackState({ loading: false, err: r.status === 401 ? 'Your session ended. Sign in again.' : r.status === 403 && product.startsWith('gwd') ? 'That area is locked. Go back and enter the password.' : 'Couldn’t load your prompts. Refresh and try again.' })
     })
   }, [screen, product, packs])
 
@@ -728,7 +822,22 @@ function Members() {
   // Buying happens on the sales page, so there's one place to land and one checkout.
   const buy = () => window.location.assign('/unposed')
 
+  // Girls Who Design: load which doors are open whenever someone is signed in (the library tile shows UNLOCKED), and after a try.
+  useEffect(() => {
+    if (!me) return
+    api.gwd().then((r) => r.ok && setGwd(r.data))
+  }, [me])
+  const unlockGwd = async (password, tier) => {
+    const r = await api.gwdUnlock(password, tier)
+    if (r.ok) {
+      setGwd(r.data)
+      tickFn(520, true)
+    }
+    return r
+  }
+
   const openPack = (id) => {
+    if (id === 'gwd') return go('gwd')
     setProduct(id)
     setFilter('ALL')
     go('gallery')
@@ -741,17 +850,18 @@ function Members() {
       if (notReady) return <main className="fit stack" style={{ flex: 1, padding: 'var(--gx)', justifyContent: 'center', gap: 16 }}><Mark /><h1 className="disp sn-h">Back <span className="ital pop">soon.</span></h1><p className="note">The members area isn't switched on yet. Check back shortly.</p></main>
       return screen === 'sent' ? <Sent email={email} onBack={() => setScreen('login')} /> : <Login email={email} setEmail={setEmail} busy={sending} err={loginErr} onSend={send} />
     }
-    const showNav = screen === 'library' || screen === 'gallery'
+    const showNav = screen === 'library' || screen === 'gallery' || screen === 'gwd'
     return (
       <>
         {showNav && <Header me={me} sound={sound} onSound={() => { setSound(!sound); save({ sound: !sound }) }} onLibrary={() => go('library')} onCharacters={() => openDrawer(false)} onSignOut={signOut} />}
         {screen === 'setup' && <Setup form={form} setForm={setForm} onSave={saveChar} onSkip={() => go('library')} />}
         {screen === 'library' && (
-          <Library me={me} counts={me.counts} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={openPack} onBuy={buy} />
+          <Library me={me} counts={me.counts} gwdOpen={Boolean(gwd?.unlocked?.free)} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={openPack} onBuy={buy} />
         )}
+        {screen === 'gwd' && <GwdArea gwd={gwd} onUnlock={unlockGwd} onOpen={openPack} onLibrary={() => go('library')} />}
         {screen === 'gallery' && (
-          <Gallery product={product} prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
-            onCustomize={() => openDrawer(false)} onLibrary={() => go('library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
+          <Gallery product={product} backLabel={product.startsWith('gwd') ? 'GIRLS WHO DESIGN ACCESS' : 'YOUR PRODUCTS'} prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
+            onCustomize={() => openDrawer(false)} onLibrary={() => go(product.startsWith('gwd') ? 'gwd' : 'library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
             onNew={() => openDrawer(true)} onEdit={() => openDrawer(false)} tickFn={tickFn} />
         )}
         {showNav && <LoveNote />}

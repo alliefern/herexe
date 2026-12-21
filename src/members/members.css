@@ -163,3 +163,14 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 .pk-frost.pk-live:hover{border-color:#9edcff;animation:none}
 .pk-frost.pk-live:hover .pbtn{background:#9edcff;color:#000;border-color:#9edcff}
 .pk-frost .pk-t{color:#9edcff}
+
+/* Girls Who Design access tile and area */
+.gwd-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border:1px dashed #4a4a4a;background:linear-gradient(160deg,#141414,#0b0b0b)}
+.gwd-ph .disp{font-size:clamp(52px,7vw,96px);line-height:1;color:#fff;letter-spacing:.02em}
+.gwd-shelf{grid-template-columns:repeat(2,minmax(0,1fr));max-width:880px}
+@media (max-width:640px){.gwd-shelf{grid-template-columns:minmax(0,1fr)}}
+.gwd-area{min-height:200px}
+.gwd-area .pk-d{margin-bottom:14px}
+.gwd-area .pbtn:disabled{cursor:default}
+.pk-gwd.pk-live:hover .pbtn:not(:disabled){background:linear-gradient(135deg,#f8e8ad 0%,#e3bd58 42%,#b98a2e 100%);color:#000;border-color:#e3bd58}
+.gwd-shelf:has(.pk-live:hover) .pk:not(:hover){filter:none;opacity:1}
