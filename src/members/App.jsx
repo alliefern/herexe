@@ -15,6 +15,19 @@ const PRODUCT_TITLES = { unposed: 'Unposed', boss: 'She’s the Boss', frostbite
 // Girls Who Design access. Drop tile photos here (public paths, e.g. '/gwd/tile-1.webp') and the tile fans them out like the
 // other products. With none, the tile shows a placeholder panel.
 const GWD_TILE_IMAGES = []
+const GWD_URL = 'https://www.skool.com/gwd/about'
+// Courses live inside Girls Who Design for premium members (from the Skool classroom). Edit this list as courses come and go.
+const GWD_COURSES = [
+  ['Build-a-Baddie 30 Day Challenge', '30 days to build your first AI character.'],
+  ['The Making of Kate Francis', 'How I’m building an AI influencer and what it looks like.'],
+  ['Daily Banner Prompts', 'Every day you’ll see a new prompt drop.'],
+  ['Carousel Cutie', 'Set up your own custom carousel system in Claude, ChatGPT, or Grok.'],
+  ['Brand Babe Kit', 'Your brand, turned into a brand board image, built from your style.'],
+  ['Halloween 2026 Prompt Drops', 'All things spooky, all things ghouly.'],
+  ['Design Resources for ChatGPT', 'For those more serious about using ChatGPT as a design tool, whether for self or clients.'],
+  ['Main Character Headshots', 'Your Girls Who Design headshot photographer in Claude and ChatGPT.'],
+  ['BARBIE: IRL Prompt Pack', 'A prompt pack for putting yourself in life-sized Barbie sets.'],
+]
 const GWD_DESC = 'Free and premium access for those who are part of the school membership.'
 // A line of how-to under a pack's title (shown only where listed).
 const PACK_NOTES = {
@@ -357,7 +370,7 @@ function Library({ me, counts, gwdOpen, buying, buyErr, unlocking, onOpen, onBuy
   const frostOpen = frostOwned && counts.frostbite > 0
   const showFrost = counts.frostbite > 0 || frostOwned
   // Every prompt on the site, across all packs, so it grows by itself as packs drop.
-  const total = (counts.unposed || 0) + (counts.boss || 0) + (counts.frostbite || 0)
+  const total = (counts.unposed || 0) + (counts.boss || 0) + (counts.frostbite || 0) + (counts.gwdfree || 0) + (counts.gwdpremium || 0)
   return (
     <main className="stack" style={{ flex: 1, overflowX: 'clip', padding: 'clamp(20px,2.6vw,40px) var(--gx) 96px', gap: 'clamp(16px,2vw,28px)' }}>
       <h1 className="disp" style={{ margin: 0, fontSize: 'clamp(44px,min(8.9vw,10vh),104px)', lineHeight: 1 }}>Your products</h1>
@@ -436,7 +449,27 @@ function PasswordForm({ label, busy, err, onSubmit, cta }) {
   )
 }
 
-function GwdArea({ gwd, onUnlock, onOpen, onLibrary }) {
+function GwdJoin({ promptCount }) {
+  return (
+    <section className="gwd-join stack" style={{ gap: 18 }} aria-labelledby="gwd-join-h">
+      <h2 id="gwd-join-h" className="disp" style={{ margin: 0, fontSize: 'clamp(30px,4.6vw,56px)', lineHeight: 1 }}>
+        Want to be a part of Girls Who Design and get access to {promptCount > 0 ? `${promptCount}` : 'hundreds of'} prompts, daily prompt drops, and a suite of courses?
+      </h2>
+      <div className="gwd-join-cta">
+        <a className="pbtn pb-open gwd-join-btn" href={GWD_URL} target="_blank" rel="noopener noreferrer">JOIN GWD FOR ONLY $37/MO</a>
+        <p className="note" style={{ margin: 0 }}>Or <a className="gwd-free-link" href={GWD_URL} target="_blank" rel="noopener noreferrer">join for free</a> and get the daily prompts.</p>
+      </div>
+      <p className="eyebrow" style={{ margin: '10px 0 0' }}>LIVE INSIDE GWD FOR PREMIUM MEMBERS</p>
+      <ul className="gwd-courses">
+        {GWD_COURSES.map(([t, d]) => (
+          <li key={t}><strong>{t}</strong><span>{d}</span></li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function GwdArea({ gwd, promptCount, onUnlock, onOpen, onLibrary }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState({})
   const unlocked = gwd?.unlocked || { free: false, premium: false }
@@ -493,6 +526,7 @@ function GwdArea({ gwd, onUnlock, onOpen, onLibrary }) {
           </div>
         </>
       )}
+      {!unlocked.premium && <GwdJoin promptCount={promptCount} />}
     </main>
   )
 }
@@ -858,7 +892,7 @@ function Members() {
         {screen === 'library' && (
           <Library me={me} counts={me.counts} gwdOpen={Boolean(gwd?.unlocked?.free)} buying={buying} buyErr={buyErr} unlocking={unlocking} onOpen={openPack} onBuy={buy} />
         )}
-        {screen === 'gwd' && <GwdArea gwd={gwd} onUnlock={unlockGwd} onOpen={openPack} onLibrary={() => go('library')} />}
+        {screen === 'gwd' && <GwdArea gwd={gwd} promptCount={(me.counts?.gwdfree || 0) + (me.counts?.gwdpremium || 0)} onUnlock={unlockGwd} onOpen={openPack} onLibrary={() => go('library')} />}
         {screen === 'gallery' && (
           <Gallery product={product} backLabel={product.startsWith('gwd') ? 'GIRLS WHO DESIGN ACCESS' : 'YOUR PRODUCTS'} prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
             onCustomize={() => openDrawer(false)} onLibrary={() => go(product.startsWith('gwd') ? 'gwd' : 'library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
