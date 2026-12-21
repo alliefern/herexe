@@ -9,6 +9,8 @@ import BOSS_ENC from '../_data/boss.enc.js'
 import FROSTBITE_ENC from '../_data/frostbite.enc.js'
 import GWDBARBIE_ENC from '../_data/gwdbarbie.enc.js'
 import GWDBARBIE_IMG from '../_data/gwdbarbie.img.js'
+import GWDHALLOWEEN_ENC from '../_data/gwdhalloween.enc.js'
+import GWDHALLOWEEN_IMG from '../_data/gwdhalloween.img.js'
 
 export { db }
 export const PRODUCTS = {
@@ -17,7 +19,7 @@ export const PRODUCTS = {
   // Free pack: no checkout. People claim it with their email (api/unposed-free.js) and open it from their sign-in link.
   frostbite: { id: 'frostbite', title: 'FROSTBITE', cents: 0, currency: 'usd', blurb: 'A free photo prompt pack.', sellable: false, free: true },
 }
-const ENCS = { unposed: ENC, boss: BOSS_ENC, frostbite: FROSTBITE_ENC, gwdbarbie: GWDBARBIE_ENC }
+const ENCS = { unposed: ENC, boss: BOSS_ENC, frostbite: FROSTBITE_ENC, gwdbarbie: GWDBARBIE_ENC, gwdhalloween: GWDHALLOWEEN_ENC }
 // Optional "add to this sale" items offered on /unposed after the main button.
 // An add-on is only sellable when live is true. Buying one unlocks it through the webhook (metadata.addons).
 // Each pack is the other's $5 upsell: UPSELL[productOnSalePage] = the add-on id offered after the main button.
@@ -171,7 +173,7 @@ export function pack(id = 'unposed') {
 }
 // Members-only photos for a pack, encrypted the same way (see scripts/encrypt-unposed-images.mjs). n is 1-based.
 // Served only by api/unposed-img.js, after the same access check as the prompts. Returns a Buffer, or null.
-const IMGS = { gwdbarbie: GWDBARBIE_IMG }
+const IMGS = { gwdbarbie: GWDBARBIE_IMG, gwdhalloween: GWDHALLOWEEN_IMG }
 export function packImage(id, n) {
   const blob = IMGS[id]?.[n - 1]
   if (!blob) return null
@@ -198,6 +200,7 @@ export const packCount = (id = 'unposed') => {
 // tile: the two photo numbers that fan out on the tile. The pack id must start with "gwd".
 export const GWD_PACKS = {
   gwdbarbie: { tier: 'premium', title: 'BARBIE: IRL', blurb: 'Ten photo prompts where she’s the only real thing in a life-size toy world.', tile: [1, 2] },
+  gwdhalloween: { tier: 'free', title: 'HEY GHOUL HEYYYY', blurb: 'Halloween 2026 drop: thirteen photo prompts, from riot grrrl devils to a ghost bride.', tile: [4, 11] },
 }
 export const GWD_COOKIE = 'gwd_pass'
 const GWD_DAYS = 7
