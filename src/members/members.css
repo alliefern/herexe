@@ -174,3 +174,15 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 .gwd-area .pbtn:disabled{cursor:default}
 .pk-gwd.pk-live:hover .pbtn:not(:disabled){background:linear-gradient(135deg,#f8e8ad 0%,#e3bd58 42%,#b98a2e 100%);color:#000;border-color:#e3bd58}
 .gwd-shelf:has(.pk-live:hover) .pk:not(:hover){filter:none;opacity:1}
+
+/* Girls Who Design: join pitch */
+.gwd-join{margin-top:clamp(12px,3vw,40px);padding-top:clamp(20px,3vw,36px);border-top:1px solid #2e2e2e;max-width:980px}
+.gwd-join-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
+.gwd-join-btn{all:unset;box-sizing:border-box;display:inline-block;cursor:pointer;padding:16px 28px;font-size:12px;font-weight:700;letter-spacing:.2em;border:1px solid #fff;background:#fff;color:#000;transition:background .12s,color .12s}
+.gwd-join-btn:hover,.gwd-join-btn:focus-visible{background:linear-gradient(135deg,#f8e8ad 0%,#e3bd58 42%,#b98a2e 100%);border-color:#e3bd58}
+.gwd-free-link{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.gwd-courses{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.gwd-courses li{display:flex;flex-direction:column;gap:4px;padding:14px;background:#0b0b0b;border:1px solid #2a2a2a}
+.gwd-courses strong{font-size:14px}
+.gwd-courses span{font-size:12px;line-height:1.45;color:#8a8a8a}
+
