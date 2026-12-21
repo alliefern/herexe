@@ -483,6 +483,16 @@ function GwdJoin({ promptCount }) {
 const Tick = ({ t }) => String(t).split('`').map((x, i) => (i % 2 ? <code key={i} className="lz-code">{x}</code> : x))
 
 // A lesson body: intro text, then sections of steps, commands or plain text.
+function CopyBox({ text }) {
+  const [done, setDone] = useState(false)
+  return (
+    <div className="lz-pre">
+      <pre>{text}</pre>
+      <button type="button" className="lz-copy" onClick={() => { navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1600) }, () => {}) }}>{done ? 'COPIED' : 'COPY'}</button>
+    </div>
+  )
+}
+
 function LessonBody({ lesson }) {
   return (
     <div className="lz-body stack" style={{ gap: 26 }}>
@@ -496,6 +506,7 @@ function LessonBody({ lesson }) {
               {sec.commands.map(([c, d]) => <li key={c}><code className="lz-code">{c}</code> <span><Tick t={d} /></span></li>)}
             </ul>
           )}
+          {sec.blocks && sec.blocks.map((b, i) => b.t === 'prompt' ? <CopyBox key={i} text={b.x} /> : b.t === 'ul' ? <ul key={i} className="lz-bul">{b.x.map((t, k) => <li key={k}><Tick t={t} /></li>)}</ul> : b.t === 'h' ? <h5 key={i} className="lz-h3">{b.x}</h5> : <p key={i} className="note" style={{ maxWidth: 640 }}><Tick t={b.x} /></p>)}
           {sec.bullets && <ul className="lz-bul">{sec.bullets.map((t, i) => <li key={i}><Tick t={t} /></li>)}</ul>}
           {sec.text && <p className="note" style={{ maxWidth: 640 }}><Tick t={sec.text} /></p>}
         </div>
