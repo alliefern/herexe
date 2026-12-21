@@ -30,6 +30,7 @@ export const api = {
   me: () => (DEMO ? Promise.resolve({ ok: true, status: 200, data: demo.me }) : call('/api/unposed-me')),
   pack: (id = 'unposed') => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { prompts: demo.prompts } }) : call('/api/unposed-pack?id=' + encodeURIComponent(id))),
   gwd: () => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { configured: { free: true, premium: true }, unlocked: { free: false, premium: false }, counts: { free: null, premium: null } } }) : call('/api/unposed-gwd')),
+  lessons: () => (DEMO ? Promise.resolve({ ok: false, status: 403, data: { error: 'locked' } }) : call('/api/unposed-lesson')),
   gwdUnlock: (password, tier) => (DEMO ? Promise.resolve({ ok: false, status: 401, data: { error: 'Demo build: no passwords here.' } }) : call('/api/unposed-gwd', { password, tier })),
   login: (email) => (DEMO ? Promise.resolve({ ok: true, status: 200, data: { ok: true } }) : call('/api/unposed-login', { email })),
   verify: (token) => call('/api/unposed-verify', { token }),

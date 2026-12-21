@@ -479,6 +479,61 @@ function GwdJoin({ promptCount }) {
   )
 }
 
+// `like this` in lesson text becomes a code chip.
+const Tick = ({ t }) => String(t).split('`').map((x, i) => (i % 2 ? <code key={i} className="lz-code">{x}</code> : x))
+
+function Lessons() {
+  const [list, setList] = useState(null)
+  const [open, setOpen] = useState('')
+  useEffect(() => {
+    let live = true
+    api.lessons().then((r) => live && setList(r.ok ? r.data.lessons || [] : []))
+    return () => { live = false }
+  }, [])
+  if (!list || !list.length) return null
+  return (
+    <section className="stack gwd-lessons" style={{ gap: 16 }} aria-labelledby="gwd-lessons-h">
+      <h2 id="gwd-lessons-h" className="disp" style={{ margin: 0, fontSize: 'clamp(30px,4.6vw,56px)', lineHeight: 1 }}>Lessons</h2>
+      {list.map((l) => {
+        const isOpen = open === l.id
+        return (
+          <article key={l.id} className="lz">
+            <div className="lz-head">
+              <img className="lz-cover" src={l.cover} alt={l.title} loading="lazy" decoding="async" />
+              <div className="lz-meta stack" style={{ gap: 10 }}>
+                <span className="eyebrow">LESSON</span>
+                <h3 className="disp" style={{ margin: 0, fontSize: 'clamp(30px,3.6vw,48px)', lineHeight: 1 }}>{l.title} {l.emoji}</h3>
+                <p className="note"><Tick t={l.tagline} /></p>
+                <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+                  <button type="button" className="pbtn pb-open lz-btn" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? '' : l.id)}>{isOpen ? 'CLOSE LESSON' : 'OPEN LESSON'}</button>
+                  <a className="pbtn lz-btn" href={l.download} download>DOWNLOAD THE SKILL (.ZIP)</a>
+                </div>
+              </div>
+            </div>
+            {isOpen && (
+              <div className="lz-body stack" style={{ gap: 26 }}>
+                {l.intro && <p className="note" style={{ maxWidth: 640 }}><Tick t={l.intro} /></p>}
+                {(l.sections || []).map((sec) => (
+                  <div key={sec.h} className="stack" style={{ gap: 10 }}>
+                    <h4 className="lz-h">{sec.h}</h4>
+                    {sec.steps && <ol className="lz-steps">{sec.steps.map((t, i) => <li key={i}><Tick t={t} /></li>)}</ol>}
+                    {sec.commands && (
+                      <ul className="lz-cmds">
+                        {sec.commands.map(([c, d]) => <li key={c}><code className="lz-code">{c}</code> <span><Tick t={d} /></span></li>)}
+                      </ul>
+                    )}
+                    {sec.text && <p className="note" style={{ maxWidth: 640 }}><Tick t={sec.text} /></p>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </article>
+        )
+      })}
+    </section>
+  )
+}
+
 function GwdArea({ gwd, promptCount, onUnlock, onOpen, onLibrary }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState({})
@@ -536,6 +591,7 @@ function GwdArea({ gwd, promptCount, onUnlock, onOpen, onLibrary }) {
           </div>
         </>
       )}
+      {unlocked.premium && <Lessons />}
       {!unlocked.premium && <GwdJoin promptCount={promptCount} />}
     </main>
   )
