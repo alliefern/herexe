@@ -2,10 +2,12 @@
 // Needs RESEND_API_KEY. COLLAB_EMAIL_FROM sets the sender (the domain must be verified in Resend).
 // If either is missing the RSVP still saves, and the guest gets their lounge link on screen instead.
 import { siteUrl } from './clients.js'
+import { CANCELLED } from './collab.js'
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
-export const emailReady = () => Boolean(process.env.RESEND_API_KEY && process.env.COLLAB_EMAIL_FROM)
+// Every After Hours email checks this first, so a cancelled event sends nothing.
+export const emailReady = () => !CANCELLED && Boolean(process.env.RESEND_API_KEY && process.env.COLLAB_EMAIL_FROM)
 
 export async function sendGoingEmail({ to, name, character, characterIg, loungeUrl, kitUrl }) {
   if (!emailReady()) return false

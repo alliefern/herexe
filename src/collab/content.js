@@ -2,6 +2,9 @@
 
 export const EVENT = {
   name: 'After Hours: 2027',
+  // Allie cancelled the event on 23 Dec 2026. true = guest pages show Cancelled.jsx.
+  // The server has its own switch, CANCELLED in api/_lib/collab.js. Keep them in sync.
+  cancelled: true,
   presenter: 'A her.exe Event',
   monogram: 'AH',
   // Allie's After Hours logo files (16 Dec). Ivory versions sit on the black pages.
