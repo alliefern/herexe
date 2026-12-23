@@ -4,7 +4,7 @@
 // Photos must already be in apps/<uploadId>/ (see collab-upload.js). The server checks
 // what's actually in storage instead of trusting paths sent by the browser.
 import { json, siteUrl } from './_lib/clients.js'
-import { db as admin, BUCKET, EVENT, UUID, configured, isClosed } from './_lib/collab.js'
+import { db as admin, BUCKET, EVENT, UUID, configured, isClosed, CANCELLED } from './_lib/collab.js'
 import { hashKey, newKey } from './_lib/lounge.js'
 import { sendGoingEmail, sendNewAttendeeEmail } from './_lib/email.js'
 
@@ -18,7 +18,7 @@ const text = (v, max) => String(v || '').trim().slice(0, max)
 
 export async function POST(request) {
   if (!configured()) return json({ preview: true })
-  if (isClosed()) return json({ error: 'The guest list for After Hours: 2027 is closed.' }, 410)
+  if (isClosed()) return json({ error: CANCELLED ? 'After Hours: 2027 is cancelled.' : 'The guest list for After Hours: 2027 is closed.' }, 410)
 
   let b
   try {

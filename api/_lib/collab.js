@@ -4,6 +4,9 @@ import { createClient } from '@supabase/supabase-js'
 
 export const EVENT = 'after-hours-2027'
 export const BUCKET = 'collab-refs'
+// Allie cancelled the event on 23 Dec 2026: no RSVPs, uploads, lounge or guest emails.
+// The pages have their own switch, EVENT.cancelled in src/collab/content.js. Keep them in sync.
+export const CANCELLED = true
 // Applications close Sunday 21 December 2026, 11:59 PM UK time (UK is on GMT in December).
 export const CLOSES_AT = new Date(process.env.COLLAB_CLOSES_AT || '2026-12-21T23:59:59Z')
 
@@ -13,7 +16,7 @@ const URL_ = () => process.env.COLLAB_SUPABASE_URL
 const KEY_ = () => process.env.COLLAB_SUPABASE_SERVICE_KEY
 export const configured = () => Boolean(URL_() && KEY_())
 export const db = () => createClient(URL_(), KEY_(), { auth: { persistSession: false, autoRefreshToken: false } })
-export const isClosed = () => Date.now() > CLOSES_AT.getTime()
+export const isClosed = () => CANCELLED || Date.now() > CLOSES_AT.getTime()
 
 export const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 export const MAX_BYTES = 10 * 1024 * 1024
