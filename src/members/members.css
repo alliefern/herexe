@@ -112,8 +112,7 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 .chip-btn{flex:none;height:46px;background:none;border:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .chip-tx{display:block;white-space:nowrap;font-size:13px;font-weight:700;letter-spacing:.08em;padding-bottom:3px;border-bottom:2px solid transparent}
 .vibe{margin:-6px 0 0;font-size:15px;line-height:1.5;color:#a3a3a3}
-.photo{display:block;height:calc(100dvh - 190px);max-height:560px;min-height:300px;width:auto;max-width:100%;aspect-ratio:3/4;object-fit:cover}
-.nophoto{display:flex;align-items:center;justify-content:center;height:calc(100dvh - 190px);max-height:560px;min-height:300px;aspect-ratio:3/4;max-width:100%;border:1px dashed #3a3a3a;color:#6b6b6b;font-size:11px;letter-spacing:.22em;font-weight:700}
+.nophoto{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3/4;border:1px dashed #3a3a3a;color:#6b6b6b;font-size:11px;letter-spacing:.22em;font-weight:700}
 
 /* Love note: small box docked right, visible by default, minimizes to a letter tab. No lift, no glow. */
 .ln{position:fixed;right:0;bottom:24px;z-index:60;display:flex;align-items:flex-end}
@@ -191,3 +190,47 @@ input::placeholder,textarea::placeholder{color:#7a7a7a}
 
 .gwd-door{min-height:0}
 .gwd-door .pk-t{font-size:20px}
+
+/* Inside a pack: a photo grid, four across (two on phones). Hover shows the title, click opens the lightbox. */
+.grid{list-style:none;margin:0;padding:clamp(14px,1.8vw,28px) var(--gx);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.1vw,18px)}
+.gt{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:block;width:100%;aspect-ratio:3/4;overflow:hidden;background:#0b0b0b}
+.gt img{width:100%;height:100%;object-fit:cover}
+.gt::after{content:'';position:absolute;inset:0;border:2px solid transparent;transition:border-color .2s;pointer-events:none}
+.gt:hover::after,.gt:focus-visible::after{border-color:#e3bd58}
+.gt-no{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border:1px dashed #3a3a3a;color:#8a8a8a;font-size:11px;letter-spacing:.2em;font-weight:700}
+.gt-cap{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;gap:10px;padding:64px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.88));opacity:0;transition:opacity .2s}
+.gt:hover .gt-cap,.gt:focus-visible .gt-cap{opacity:1}
+.gt-cap .num{font-size:15px;line-height:1.25;color:#e3bd58;letter-spacing:0}
+.gt-t{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif;text-transform:uppercase;font-size:clamp(18px,1.6vw,26px);line-height:1;min-width:0;overflow-wrap:anywhere}
+@media (hover:none){.gt-cap{opacity:1}}
+@media (max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));padding-inline:12px}.gt-cap{padding:48px 10px 10px;gap:8px}}
+
+/* The lightbox: photo left, prompt right. Stacks on phones. */
+.lb{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vh,36px) clamp(12px,3vw,48px);background:rgba(0,0,0,.86);animation:lbin .18s ease}
+@keyframes lbin{from{opacity:0}}
+.lb-box{position:relative;display:flex;max-width:100%;height:min(820px,100%);background:#000;border:1px solid #fff;outline:none}
+.lb-ph{flex:none;height:100%;aspect-ratio:3/4;max-width:50vw;background:#0b0b0b;display:flex;align-items:center}
+.lb-ph img{width:100%;height:100%;object-fit:contain}
+.lb-tx{flex:0 1 560px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:14px;padding:68px clamp(18px,2.2vw,32px) clamp(18px,2.2vw,32px);overflow-y:auto}
+.lb-bar{position:absolute;z-index:2;top:0;right:0;display:flex;align-items:center;gap:18px;padding:12px 12px 0 0}
+.lb-nav{display:flex;gap:6px}
+.lb-b{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid #4a4a4a;font-size:17px;color:#fff}
+.lb-b:hover:not(:disabled){background:#fff;color:#000;border-color:#fff}
+.lb-b:disabled{opacity:.35;cursor:default}
+.lb-b:focus-visible,.lb .pbox:focus-visible,.lb .gold:focus-visible{outline:2px solid #8a95ff;outline-offset:2px}
+.lb-h{display:flex;align-items:flex-start;gap:16px}
+.lb-h .num{font-size:clamp(40px,3.6vw,56px);line-height:.85;color:transparent;-webkit-text-stroke:1.5px #fff}
+.lb-h h2{margin:0;font-size:clamp(30px,2.8vw,44px);line-height:1;min-width:0;overflow-wrap:anywhere}
+.lb-tag{border:1px solid #6b6b6b;padding:5px 12px;font-size:11px;letter-spacing:.18em;font-weight:700;color:#d4d4d4}
+.lb .pbox{flex:1 1 auto;min-height:220px;max-width:none;display:flex;flex-direction:column}
+.lb .pscroll{flex:1;min-height:0;max-height:none}
+@media (max-width:760px){
+.lb{padding:0}
+.lb-box{flex-direction:column;width:100%;height:100%;border:0;overflow-y:auto}
+.lb-bar{position:sticky;left:0;right:0;flex:none;justify-content:space-between;background:#000;padding:8px 12px}
+.lb-ph{width:100%;height:52dvh;aspect-ratio:auto;max-width:none}
+.lb-tx{flex:none;padding:18px 18px 40px;overflow:visible}
+.lb .pbox{min-height:0}
+.lb .pscroll{max-height:46dvh}
+}
+@media (prefers-reduced-motion:reduce){.lb{animation:none}.gt::after,.gt-cap{transition:none}}

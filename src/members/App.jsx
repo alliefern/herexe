@@ -557,7 +557,93 @@ function GwdArea({ gwd, promptCount, onUnlock, onOpen, onLibrary }) {
   )
 }
 
-function Gallery({ product, title, backLabel = 'YOUR PRODUCTS', prompts, err, loading, active, filter, setFilter, copied, onCopy, onCustomize, onLibrary, menu, setMenu, chars, setActive, onNew, onEdit, tickFn }) {
+// One photo, opened up: photo on one side, prompt on the other. Esc, the ✕ or the backdrop closes it; arrows move through the set.
+function Lightbox({ p, index, total, note, active, copied, blocked, onCopy, onCustomize, onStep, onClose }) {
+  const box = useRef(null)
+  const text = useRef(null)
+  const segs = segments(p.prompt, note)
+  const isCopied = copied === p.n
+  const copy = () => onCopy(p.n, segs.map((s) => s.t).join(''))
+
+  // Hold the page still behind it, and hand focus back to the photo that was clicked.
+  useEffect(() => {
+    const from = document.activeElement
+    const { overflow, paddingRight } = document.body.style
+    const bar = window.innerWidth - document.documentElement.clientWidth
+    document.body.style.overflow = 'hidden'
+    if (bar) document.body.style.paddingRight = bar + 'px'
+    box.current?.focus()
+    return () => {
+      document.body.style.overflow = overflow
+      document.body.style.paddingRight = paddingRight
+      from?.focus?.({ preventScroll: true })
+    }
+  }, [])
+
+  useEffect(() => {
+    if (text.current) text.current.scrollTop = 0
+    if (box.current) box.current.scrollTop = 0
+  }, [p.n])
+
+  useEffect(() => {
+    if (blocked) return undefined // the character drawer is open on top
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowRight') { e.preventDefault(); onStep(1) }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); onStep(-1) }
+      else if (e.key === 'Tab') {
+        const els = [...box.current.querySelectorAll('button:not(:disabled),[tabindex="0"]')]
+        const at = els.indexOf(document.activeElement)
+        if (e.shiftKey ? at <= 0 : at === els.length - 1 || at < 0) {
+          e.preventDefault()
+          els[e.shiftKey ? els.length - 1 : 0].focus()
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [blocked, onClose, onStep])
+
+  return (
+    <div className="lb" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div ref={box} className="lb-box" role="dialog" aria-modal="true" aria-label={p.title} tabIndex={-1}>
+        <div className="lb-bar">
+          <span className="eyebrow" aria-live="polite">{index + 1} OF {total}</span>
+          <div className="lb-nav">
+            <button type="button" className="lb-b" onClick={() => onStep(-1)} disabled={total < 2} aria-label="Previous photo">←</button>
+            <button type="button" className="lb-b" onClick={() => onStep(1)} disabled={total < 2} aria-label="Next photo">→</button>
+            <button type="button" className="lb-b" onClick={onClose} aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div className="lb-ph">
+          {p.image ? <img key={p.n} src={'/' + p.image} alt={p.title} decoding="async" /> : <div className="nophoto">PHOTO COMING</div>}
+        </div>
+        <div className="lb-tx">
+          <div className="lb-h">
+            <span className="num">{String(p.n).padStart(2, '0')}</span>
+            <h2 className="ital">{p.title}</h2>
+          </div>
+          {p.vibe && <p className="vibe" style={{ margin: 0 }}>{p.vibe}</p>}
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="gold" onClick={onCustomize}>CUSTOMIZE THIS PROMPT</button>
+            {(p.tags || []).map((t) => <span key={t} className="lb-tag">{t}</span>)}
+          </div>
+          <div className={'pbox' + (isCopied ? ' copied' : '')} role="button" tabIndex={0} onClick={copy} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy() } }}>
+            <span style={{ display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 11, letterSpacing: '.22em', fontWeight: 700 }}>
+              <span>PROMPT{active ? ' · FOR ' + active.name.toUpperCase() : ''}</span>
+              <span aria-live="polite">{isCopied ? 'COPIED' : 'CLICK TO COPY'}</span>
+            </span>
+            <div ref={text} className="sbar pscroll">
+              {segs.map((s, j) => <span key={j} className={s.cls}>{s.t}</span>)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Gallery({ product, title, backLabel = 'YOUR PRODUCTS', prompts, err, loading, active, filter, setFilter, copied, onCopy, onCustomize, onLibrary, menu, setMenu, chars, setActive, onNew, onEdit, tickFn, drawerOpen }) {
   const keys = useMemo(() => {
     const c = {}
     prompts.forEach((p) => (p.tags || []).forEach((t) => (c[t] = (c[t] || 0) + 1)))
@@ -566,6 +652,11 @@ function Gallery({ product, title, backLabel = 'YOUR PRODUCTS', prompts, err, lo
   const shown = prompts.filter((p) => filter === 'ALL' || (p.tags || []).includes(filter))
   const note = active ? charText(active) : ''
   const name = active ? active.name.toUpperCase() : 'ADD A CHARACTER'
+
+  // The open photo, by prompt number (null = just the grid).
+  const [openN, setOpenN] = useState(null)
+  const at = shown.findIndex((p) => p.n === openN)
+  const step = (d) => setOpenN(shown[(at + d + shown.length) % shown.length].n)
 
   const menuRef = useRef(null)
   useEffect(() => {
@@ -614,38 +705,23 @@ function Gallery({ product, title, backLabel = 'YOUR PRODUCTS', prompts, err, lo
       {loading && <p className="note" style={{ padding: '40px var(--gx)' }} role="status">Loading your prompts…</p>}
       {err && <p className="err" style={{ padding: '40px var(--gx)' }} role="alert">{err}</p>}
 
-      {shown.map((p, i) => {
-        const segs = segments(p.prompt, note)
-        const isCopied = copied === p.n
-        const copy = () => onCopy(p.n, segs.map((s) => s.t).join(''))
-        return (
-          <article key={p.n} style={{ display: 'flex', flexWrap: 'wrap', borderBottom: '1px solid #2e2e2e' }}>
-            <div style={{ flex: '1 1 480px', minWidth: 0, padding: 'clamp(16px,2.2vw,32px) var(--gx)', order: i % 2 === 0 ? 0 : 2, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-              {p.image ? <img className="photo" src={'/' + p.image} alt={p.title} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" /> : <div className="nophoto">PHOTO COMING</div>}
-            </div>
-            <div className="stack" style={{ flex: '1 1 480px', minWidth: 0, padding: 'clamp(16px,2.2vw,32px) var(--gx)', order: 1, justifyContent: 'center', gap: 16 }}>
-              <span className="num" style={{ fontSize: 'clamp(64px,6.6vw,96px)', lineHeight: 0.8, color: 'transparent', WebkitTextStroke: '2px #fff' }}>{String(p.n).padStart(2, '0')}</span>
-              <h2 className="ital" style={{ margin: 0, fontSize: 'clamp(36px,3.6vw,52px)', lineHeight: 1 }}>{p.title}</h2>
-              {p.vibe && <p className="vibe">{p.vibe}</p>}
-              <div className="row" style={{ gap: 8 }}>
-                <button className="gold" onClick={onCustomize}>CUSTOMIZE THIS PROMPT</button>
-                {(p.tags || []).map((t) => (
-                  <span key={t} style={{ border: '1px solid #6b6b6b', padding: '5px 12px', fontSize: 11, letterSpacing: '.18em', fontWeight: 700, color: '#d4d4d4' }}>{t}</span>
-                ))}
-              </div>
-              <div className={'pbox' + (isCopied ? ' copied' : '')} role="button" tabIndex={0} onClick={copy} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); copy() } }}>
-                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: 11, letterSpacing: '.22em', fontWeight: 700 }}>
-                  <span>PROMPT{active ? ' · FOR ' + name : ''}</span>
-                  <span>{isCopied ? 'COPIED' : 'CLICK TO COPY'}</span>
-                </span>
-                <div className="sbar pscroll">
-                  {segs.map((s, j) => <span key={j} className={s.cls}>{s.t}</span>)}
-                </div>
-              </div>
-            </div>
-          </article>
-        )
-      })}
+      {shown.length > 0 && (
+        <ul className="grid">
+          {shown.map((p, i) => (
+            <li key={p.n}>
+              <button type="button" className="gt" onClick={() => setOpenN(p.n)} aria-haspopup="dialog" aria-label={`${p.title}. Open the prompt`}>
+                {p.image ? <img src={'/' + p.image} alt="" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" /> : <span className="gt-no">PHOTO COMING</span>}
+                <span className="gt-cap"><span className="num">{String(p.n).padStart(2, '0')}</span><span className="gt-t">{p.title}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {at >= 0 && (
+        <Lightbox p={shown[at]} index={at} total={shown.length} note={note} active={active} copied={copied} blocked={drawerOpen}
+          onCopy={onCopy} onCustomize={onCustomize} onStep={step} onClose={() => setOpenN(null)} />
+      )}
 
       <footer style={{ padding: '40px var(--gx)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, fontSize: 12, letterSpacing: '.18em', fontWeight: 700, color: '#a3a3a3' }}>
         <span>{String(title || PRODUCT_TITLES[product] || '').toUpperCase()} · {product.startsWith('gwd') ? 'GIRLS WHO DESIGN' : 'A HER.EXE PROMPT PACK'}</span>
@@ -658,7 +734,7 @@ function Gallery({ product, title, backLabel = 'YOUR PRODUCTS', prompts, err, lo
 
 function Drawer({ chars, editId, form, setForm, onPick, onNew, onSave, onDelete, onClose }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', justifyContent: 'flex-end' }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 80, display: 'flex', justifyContent: 'flex-end' }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,.74)' }} />
       <aside role="dialog" aria-label="Your characters" className="sbar stack" style={{ position: 'relative', width: 'min(560px,100%)', height: '100%', background: '#000', borderLeft: '1px solid #fff', padding: '24px clamp(20px,3vw,40px) 40px', gap: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -923,7 +999,7 @@ function Members() {
         {screen === 'gallery' && (
           <Gallery product={product} title={PRODUCT_TITLES[product] || gwd?.packs?.find((x) => x.id === product)?.title || ''} backLabel={product.startsWith('gwd') ? 'GIRLS WHO DESIGN ACCESS' : 'YOUR PRODUCTS'} prompts={prompts} err={packState.err} loading={packState.loading} active={active} filter={filter} setFilter={setFilter} copied={copied} onCopy={copy}
             onCustomize={() => openDrawer(false)} onLibrary={() => go(product.startsWith('gwd') ? 'gwd' : 'library')} menu={menu} setMenu={setMenu} chars={chars} setActive={(id) => { setActiveId(id); save({ active: id }) }}
-            onNew={() => openDrawer(true)} onEdit={() => openDrawer(false)} tickFn={tickFn} />
+            onNew={() => openDrawer(true)} onEdit={() => openDrawer(false)} tickFn={tickFn} drawerOpen={drawer} />
         )}
         {showNav && <LoveNote />}
         {drawer && (
