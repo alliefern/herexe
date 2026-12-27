@@ -8,7 +8,7 @@
 // GET  /api/lounge                 -> the whole lounge for this guest
 // POST /api/lounge { action, ... } -> rsvp | profile | upload | pair | pair_answer | pair_done | proof
 import { json } from './_lib/clients.js'
-import { db, EVENT, UUID, configured } from './_lib/collab.js'
+import { db, EVENT, UUID, configured, CANCELLED } from './_lib/collab.js'
 import {
   PAIR_KINDS, SHOT_OPS, LOUNGE_BUCKET, REF_LIMITS, clean, exists, guestFor, isHost, okImage, readJson, refsOf, signedUpload, signedViews,
 } from './_lib/lounge.js'
@@ -17,6 +17,7 @@ const NOPE = () => json({ error: 'That link isn’t valid any more. Check your l
 
 export async function GET(request) {
   if (!configured()) return json({ preview: true })
+  if (CANCELLED) return json({ error: 'After Hours: 2027 is cancelled.' }, 410)
   const me = await guestFor(request)
   if (!me) return NOPE()
   const sb = db()
@@ -127,6 +128,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   if (!configured()) return json({ preview: true })
+  if (CANCELLED) return json({ error: 'After Hours: 2027 is cancelled.' }, 410)
   const me = await guestFor(request)
   if (!me) return NOPE()
   const b = await readJson(request)

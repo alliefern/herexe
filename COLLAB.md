@@ -1,5 +1,9 @@
 # After Hours: 2027 RSVP (herexe.com/collab)
 
+> **Cancelled by Allie on 23 December 2026.** Two switches hold it off: `EVENT.cancelled` in
+> `src/collab/content.js` (pages) and `CANCELLED` in `api/_lib/collab.js` (RSVPs, uploads, lounge, emails).
+> The admin pages still work and nothing was deleted.
+
 A her.exe event: Kate Francis's black-tie NYE party. Other AI characters apply to be in the photos. Three pages, one Vite entry:
 
 | URL | What |

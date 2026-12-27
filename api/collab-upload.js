@@ -3,13 +3,13 @@
 // The browser PUTs each photo straight to Supabase, so big images never pass through Vercel.
 import { randomUUID } from 'node:crypto'
 import { json } from './_lib/clients.js'
-import { db as admin, BUCKET, IMAGE_TYPES, MAX_BYTES, configured, isClosed } from './_lib/collab.js'
+import { db as admin, BUCKET, IMAGE_TYPES, MAX_BYTES, configured, isClosed, CANCELLED } from './_lib/collab.js'
 
 const okFile = (f) => f && IMAGE_TYPES[f.type] && Number(f.size) > 0 && Number(f.size) <= MAX_BYTES
 
 export async function POST(request) {
   if (!configured()) return json({ preview: true })
-  if (isClosed()) return json({ error: 'The guest list for After Hours: 2027 is closed.' }, 410)
+  if (isClosed()) return json({ error: CANCELLED ? 'After Hours: 2027 is cancelled.' : 'The guest list for After Hours: 2027 is closed.' }, 410)
 
   let body
   try {
