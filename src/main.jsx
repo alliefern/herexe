@@ -3,7 +3,8 @@ import { hydrateRoot, createRoot } from 'react-dom/client'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Portrait, Signature } from './Hero'
-import { products, workshop, nav, links, steps, prompt } from './content'
+import { packs, extras, instagram, nav, links, steps, prompt } from './content'
+import { reels } from './reels'
 import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import '@fontsource/silkscreen/latin-400.css'
@@ -20,13 +21,9 @@ const paths = {
   play: 'M6 3.4 21 12 6 20.6z',
   close: 'M4 4l16 16M4 20 20 4',
   up: 'M12 22V2M4 10l8-8 8 8',
-  scan: 'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M7 12l3 3 7-7',
-  layers: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
-  folder: 'M2 20V4h7l3 3h10v13H2ZM2 10h20',
   download: 'M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5',
   copy: 'M8 8h13v13H8zM4 16H2V2h14v2',
   menu: 'M1 8h22M1 16h22',
-  mail: 'M2 5h20v14H2zM2 5l10 8L22 5',
   check: 'M3 12l6 6L21 5',
   expand: 'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',
 }
@@ -51,7 +48,7 @@ function Icon({ name }) {
 // Trace each pen stroke in sequence. A single compound SVG path restarts
 // the dash on every move, so short strokes would finish almost immediately.
 function redrawIcons(event) {
-  const control = event.target.closest('button, a, .workitem')
+  const control = event.target.closest('button, a')
   if (!control || event.pointerType === 'touch') return
   if (event.type === 'focus' && !control.matches(':focus-visible')) return
   if (event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) return
@@ -110,8 +107,8 @@ function Header({ open }) {
       <div className="bar wrap">
         <Logo />
         <div className="tools">
-          <Action href="#files" mode="ink shop" leading="bag">
-            Shop the files
+          <Action href="#packs" mode="ink shop" leading="bag">
+            Shop the packs
           </Action>
           <button
             aria-label="Open menu"
@@ -142,15 +139,14 @@ function Hero({ open }) {
         </h1>
         <p>
           Kate Francis is an AI influencer I made from scratch, and her.exe is where I hand over how.
-          Start with one of her posts taken apart frame by frame, then grab the scene pack or build a
-          character of your own.
+          Grab the prompts behind her photos, watch her reels, then go and make a character of your own.
         </p>
         <div className="actions">
-          <Action mode="hot" leading="play" onClick={() => open('lesson')}>
-            Watch a free breakdown
+          <Action mode="hot" leading="bag" href="#packs">
+            Shop the prompt packs
           </Action>
-          <Action mode="text" icon="down" href="#kate">
-            Meet Kate
+          <Action mode="text" icon="upRight" href="/frostbite">
+            Get one free
           </Action>
         </div>
       </div>
@@ -193,6 +189,139 @@ function Ribbon() {
         ))}
       </div>
     </button>
+  )
+}
+function Pack({ pack }) {
+  return (
+    <article className={'pack reveal ' + pack.id}>
+      <a className="pack-link" href={pack.href} aria-label={pack.title + ', ' + pack.count + ' prompts, ' + pack.price}>
+        <div className="pack-photos">
+          <img src={'/home/' + pack.id + '-1.webp'} alt={pack.alt} width="760" height="950" loading="lazy" />
+          <div className="pack-thumbs" aria-hidden="true">
+            {[2, 3, 4].map((n) => (
+              <img key={n} src={'/home/' + pack.id + '-' + n + '.webp'} alt="" width="340" height="425" loading="lazy" />
+            ))}
+          </div>
+          <span className="tab">{pack.count} prompts</span>
+        </div>
+        <h3>{pack.title}</h3>
+      </a>
+      <p>{pack.copy}</p>
+      <div className="price">
+        <span>{pack.price}</span>
+        <Action mode={pack.price === 'Free' ? 'hot' : 'ink'} icon="upRight" href={pack.href}>
+          {pack.action}
+        </Action>
+      </div>
+    </article>
+  )
+}
+function Packs() {
+  return (
+    <section id="packs" className="block">
+      <div className="wrap">
+        <div className="reveal files-intro">
+          <div>
+            <div className="eyebrow accent">/ The prompt packs</div>
+            <h2>
+              Steal her <em>camera roll.</em>
+            </h2>
+            <p>Every prompt comes with the photo it made. Buy one $10 pack and you can add the other for $5.</p>
+          </div>
+          <Action mode="text" icon="arrow" href="/members">
+            Already bought? Log in
+          </Action>
+        </div>
+        <div className="grid packs">
+          {packs.map((p) => (
+            <Pack pack={p} key={p.id} />
+          ))}
+        </div>
+        <div className="extras">
+          {extras.map((x) => (
+            <article className="extra-card reveal" key={x.id}>
+              <div className="extra-photos" aria-hidden="true">
+                <img src={'/home/' + x.id + '-1.webp'} alt="" loading="lazy" />
+                <img src={'/home/' + x.id + '-2.webp'} alt="" loading="lazy" />
+              </div>
+              <div className="extra-info">
+                <div className="eyebrow accent">{x.kind}</div>
+                <h3>{x.title}</h3>
+                <p>{x.copy}</p>
+                <div className="price">
+                  <span>{x.price}</span>
+                  <Action
+                    mode="ink"
+                    icon="upRight"
+                    href={x.href}
+                    {...(x.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
+                    {x.action}
+                  </Action>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+// Covers and clips are hosted here, so nothing loads from Instagram until someone taps through.
+function Reel({ reel }) {
+  const cover = '/reels/' + reel.id + '.webp'
+  return (
+    <li className="reel">
+      {reel.video ? (
+        <div className="reel-frame">
+          <video
+            src={'/reels/' + reel.id + '.mp4'}
+            poster={cover}
+            controls
+            playsInline
+            preload="none"
+            aria-label={'Reel: ' + reel.title}
+          />
+        </div>
+      ) : (
+        <a
+          className="reel-frame"
+          href={reel.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={reel.title + ' Watch on Instagram'}
+        >
+          <img src={cover} alt="" width="540" height="960" loading="lazy" />
+          <span className="reel-play">
+            <Icon name="play" />
+          </span>
+        </a>
+      )}
+      <p className="reel-title">{reel.title}</p>
+    </li>
+  )
+}
+function Reels() {
+  return (
+    <section id="reels" className="block dark reels">
+      <div className="wrap split">
+        <div className="reveal story">
+          <div className="eyebrow">/ Kate’s reels</div>
+          <h2>
+            She’s better <em>in motion.</em>
+          </h2>
+          <p>Every frame is AI-generated, including the heartbreak.</p>
+          <Action mode="lime" icon="upRight" href={instagram} target="_blank" rel="noopener noreferrer">
+            Follow @katefrancisai
+          </Action>
+        </div>
+        <ul className="reel-row reveal">
+          {reels.map((r) => (
+            <Reel reel={r} key={r.id} />
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }
 function Breakdown({ open }) {
@@ -257,79 +386,6 @@ function Breakdown({ open }) {
     </section>
   )
 }
-function ProductCard({ product, index, open }) {
-  return (
-    <article className="product reveal">
-      <button className="cover" aria-label={'Open ' + product.title} onClick={() => open(product.id)}>
-        <img src={'/' + product.image + '.webp'} alt="" loading="lazy" />
-        <span className="tab">
-          <Icon name="folder" />
-          File 00{index + 1}
-        </span>
-        <span className="jump">
-          <Icon name="upRight" />
-        </span>
-      </button>
-      <div className="info">
-        <div className="eyebrow">
-          {product.kind} {links[product.id] ? '' : ' / Preview'}
-        </div>
-        <h3>
-          <button onClick={() => open(product.id)}>{product.title}</button>
-        </h3>
-        <p>{product.copy}</p>
-        <div className="price">
-          <span>{product.price}</span>
-          <Action mode="ink" icon="upRight" onClick={() => open(product.id)}>
-            {links[product.id] ? product.action : 'Preview'}
-          </Action>
-        </div>
-      </div>
-    </article>
-  )
-}
-function Files({ open }) {
-  return (
-    <section id="files" className="block ice">
-      <div className="wrap">
-        <div className="reveal files-intro">
-          <div>
-            <div className="eyebrow accent">/ The files</div>
-            <h2>
-              Install what <em>made her.</em>
-            </h2>
-            <p>
-              Everything here comes from the same evening with Kate, so you can see exactly what each
-              step gets you.
-            </p>
-          </div>
-          <Action mode="text" icon="arrow" onClick={() => open('catalogue')}>
-            View all files
-          </Action>
-        </div>
-        <div className="grid">
-          {products.map((p, i) => (
-            <ProductCard product={p} index={i} key={p.id} open={open} />
-          ))}
-        </div>
-        <div className="bench reveal">
-          <div className="eyebrow">On the workbench · Not out yet</div>
-          <div className="work">
-            {workshop.map((w) => (
-              <div className="workitem" key={w.title}>
-                <Icon name={w.icon} />
-                <div>
-                  <h3>{w.title}</h3>
-                  <p>{w.copy}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
 const album = [
   ['studio', 'Kate in pink satin gloves and a feather dress'],
   ['market', 'Kate with a hot chocolate at a Christmas market'],
@@ -379,34 +435,10 @@ function Meet({ open }) {
           <p>
             Kate is a fictional character, and every photo, clip and caption of her is generated. I’ll
             always say so. The real part is the work behind her, like the reference sets, the takes I
-            threw out and the notes that keep her looking like herself from one shoot to the next. That’s
-            what you’re buying here.
+            threw out and the notes that keep her looking like herself from one shoot to the next.
           </p>
           <Action mode="lime" icon="upRight" onClick={() => open('lesson')}>
             See how she’s made
-          </Action>
-        </div>
-      </div>
-    </section>
-  )
-}
-function Notes({ open }) {
-  return (
-    <section id="notes" className="block notes">
-      <div className="wrap split reveal">
-        <div>
-          <h2>
-            Get the <em>patch notes.</em>
-          </h2>
-          <p>
-            New files and the shoots behind them, including the ones that went sideways. I only send it
-            when there’s something worth opening.
-          </p>
-        </div>
-        <div className="issue">
-          <div className="eyebrow">Preview · Sign-ups coming soon</div>
-          <Action leading="mail" icon="upRight" mode="ink" onClick={() => open('issue')}>
-            Read the first issue
           </Action>
         </div>
       </div>
@@ -419,6 +451,10 @@ function Footer() {
       <div className="wrap">
         <span>her.exe · The official everything of Kate Francis</span>
         <span>Kate is an AI character</span>
+        <a href={instagram} target="_blank" rel="noopener noreferrer">
+          Instagram
+        </a>
+        <a href="/members">Log in</a>
         <a className="to-top" aria-label="Back to top" href="#home">
           <Icon name="up" />
         </a>
@@ -525,7 +561,7 @@ function Menu({ go }) {
           <Logo onClick={go} />
         </div>
         <nav aria-label="Main menu">
-          {nav.map(([id, word], i) => (
+          {nav.filter(([id]) => id !== 'reels' || reels.length > 0).map(([id, word], i) => (
             <a key={id} href={'#' + id} onClick={go}>
               <small aria-hidden="true">0{i + 1}</small>
               <span>{word}</span>
@@ -533,13 +569,15 @@ function Menu({ go }) {
             </a>
           ))}
         </nav>
-        <div className="eyebrow">her.exe &nbsp; / &nbsp; Proudly artificial</div>
+        <div className="eyebrow menu-foot">
+          <span>her.exe &nbsp; / &nbsp; Proudly artificial</span>
+          <a href="/members">Log in</a>
+        </div>
       </div>
     </>
   )
 }
 function Content({ view, open, go }) {
-  const p = products.find((p) => p.id === view)
   if (view === 'lesson') return <Lesson open={open} />
   if (view === 'menu') return <Menu go={go} />
   if (view === 'prompt') return <Prompt open={open} />
@@ -565,98 +603,7 @@ function Content({ view, open, go }) {
         </Action>
       </div>
     )
-  if (view === 'catalogue')
-    return (
-      <>
-        <div className="eyebrow accent">her.exe / Index</div>
-        <h2>
-          All <em>files.</em>
-        </h2>
-        {products.map((p, i) => (
-          <button key={p.id} className="file-row" onClick={() => open(p.id)}>
-            <img src={'/' + p.image + '.webp'} alt="" />
-            <span>
-              <small>
-                00{i + 1} · {p.kind} · {p.price}
-              </small>
-              {p.title}
-            </span>
-            <Icon name="upRight" />
-          </button>
-        ))}
-        <div className="eyebrow soon">Coming soon</div>
-        {workshop.map((w) => (
-          <p className="mini" key={w.title}>
-            {w.title}
-          </p>
-        ))}
-      </>
-    )
-  if (p)
-    return (
-      <>
-        <div className="eyebrow accent">
-          {p.kind} / {p.price}
-        </div>
-        <h2>{p.title}</h2>
-        <p>{p.copy}</p>
-        <div className="eyebrow detail">{p.detail}</div>
-        <ol>
-          {p.list.map((item, i) => (
-            <li key={i}>
-              <small>0{i + 1}</small>
-              {item}
-            </li>
-          ))}
-        </ol>
-        {links[p.id] ? (
-          <Action mode="hot" href={links[p.id]} icon="upRight">
-            {p.action}
-          </Action>
-        ) : (
-          <>
-            <p className="notice">
-              {p.id === 'setup'
-                ? 'The full setup lesson is coming soon.'
-                : 'This file is in preview. Sales haven’t opened yet.'}
-            </p>
-            <Action mode="ink" leading="play" onClick={() => open('lesson')}>
-              Watch the free breakdown
-            </Action>
-          </>
-        )}
-        <button className="extra" onClick={() => open('catalogue')}>
-          View all files
-        </button>
-      </>
-    )
-  if (view === 'issue')
-    return (
-      <>
-        <div className="eyebrow accent">Patch notes / 001 · Preview</div>
-        <h2>
-          Look in <em>her goggles.</em>
-        </h2>
-        <img
-          className="issue-cover"
-          src="/slopes.webp"
-          alt="Kate’s goggles reflecting the snow and trees"
-        />
-        <p>
-          You can tell where Kate is from about two inches of that photo. There’s a whole row of snowy
-          trees in the reflection above her eyebrows.
-        </p>
-        <p>
-          Try this on your next shoot. Pick something shiny in the frame and write down what’s behind the
-          camera. If she’s standing in a lift, what’s in the mirror? If she’s on a mountain, where’s the
-          sun?
-        </p>
-        <p>That’s one of the details I’d check before spending a single credit on video.</p>
-        <Action mode="ink" onClick={() => open('lesson')} icon="arrow">
-          See the winter edit
-        </Action>
-      </>
-    )
+  return null
 }
 
 function Overlay({ view, open, close }) {
@@ -668,10 +615,8 @@ function Overlay({ view, open, close }) {
       lesson: 'Winter breakdown',
       post: 'The finished post',
       still: 'The still',
-      catalogue: 'All files',
-      issue: 'Patch notes',
       prompt: 'Chalet prompt',
-    }[view] || products.find((p) => p.id === view)?.title
+    }[view]
   function dismiss(target) {
     const d = ref.current
     const finish = () => {
@@ -764,7 +709,7 @@ export function App() {
             delay: 0.18,
             ease: 'power2.inOut',
             clearProps: 'strokeDashoffset',
-            scrollTrigger: { trigger: path.closest('button,a,.workitem'), start: 'top 98%', once: true },
+            scrollTrigger: { trigger: path.closest('button,a'), start: 'top 98%', once: true },
           },
         )
       })
@@ -804,17 +749,17 @@ export function App() {
   }, [])
   return (
     <div id="home" onPointerOver={redrawIcons} onFocus={redrawIcons}>
-      <a href="#breakdown" className="skip">
-        Skip to the breakdown
+      <a href="#packs" className="skip">
+        Skip to the prompt packs
       </a>
       <Header open={show} />
       <main>
         <Hero open={show} />
         <Ribbon />
+        <Packs />
+        {reels.length > 0 && <Reels />}
         <Breakdown open={show} />
-        <Files open={show} />
         <Meet open={show} />
-        <Notes open={show} />
       </main>
       <Footer />
       {view && <Overlay view={view} open={show} close={() => show(null)} />}

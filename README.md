@@ -1,11 +1,11 @@
 # herexe.com
 
-The her.exe shop (Kate Francis' prompts, skills and PrettyGens setup) plus the members area
+The her.exe shop (Kate Francis' prompt packs) plus the members area
 where buyers sign in with an email link and open their prompt pack.
 
 | Path | What it is |
 |---|---|
-| `index.html`, `src/main.jsx`, `src/Hero.jsx`, `src/content.js`, `src/style.css` | The shop homepage. `src/content.js` holds the products and copy. |
+| `index.html`, `src/main.jsx`, `src/Hero.jsx`, `src/content.js`, `src/style.css` | The shop homepage. `src/content.js` holds the packs and copy; `src/reels.js` holds the featured reels (covers and clips in `public/reels/`). |
 | `src/render.jsx` | Pre-renders the homepage to static HTML at build time. |
 | `members/index.html`, `src/members/` | The members app at `/members`. |
 | `collab/index.html`, `src/collab/` | The After Hours: 2027 RSVP at `/collab`, plus `/collab/review` and `/collab/kit`. See [`COLLAB.md`](COLLAB.md). |
