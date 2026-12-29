@@ -3,7 +3,8 @@ import { hydrateRoot, createRoot } from 'react-dom/client'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Portrait, Signature } from './Hero'
-import { products, workshop, nav, links, steps, prompt } from './content'
+import { products, packs, extras, instagram, workshop, nav, links, steps, prompt } from './content'
+import { reels } from './reels'
 import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
 import '@fontsource/silkscreen/latin-400.css'
@@ -110,8 +111,8 @@ function Header({ open }) {
       <div className="bar wrap">
         <Logo />
         <div className="tools">
-          <Action href="#files" mode="ink shop" leading="bag">
-            Shop the files
+          <Action href="#packs" mode="ink shop" leading="bag">
+            Shop the packs
           </Action>
           <button
             aria-label="Open menu"
@@ -142,15 +143,14 @@ function Hero({ open }) {
         </h1>
         <p>
           Kate Francis is an AI influencer I made from scratch, and her.exe is where I hand over how.
-          Start with one of her posts taken apart frame by frame, then grab the scene pack or build a
-          character of your own.
+          Grab the prompts behind her photos, watch her reels, then go and make a character of your own.
         </p>
         <div className="actions">
-          <Action mode="hot" leading="play" onClick={() => open('lesson')}>
-            Watch a free breakdown
+          <Action mode="hot" leading="bag" href="#packs">
+            Shop the prompt packs
           </Action>
-          <Action mode="text" icon="down" href="#kate">
-            Meet Kate
+          <Action mode="text" icon="upRight" href="/frostbite">
+            Get one free
           </Action>
         </div>
       </div>
@@ -193,6 +193,139 @@ function Ribbon() {
         ))}
       </div>
     </button>
+  )
+}
+function Pack({ pack }) {
+  return (
+    <article className={'pack reveal ' + pack.id}>
+      <a className="pack-link" href={pack.href} aria-label={pack.title + ', ' + pack.count + ' prompts, ' + pack.price}>
+        <div className="pack-photos">
+          <img src={'/home/' + pack.id + '-1.webp'} alt={pack.alt} width="760" height="950" loading="lazy" />
+          <div className="pack-thumbs" aria-hidden="true">
+            {[2, 3, 4].map((n) => (
+              <img key={n} src={'/home/' + pack.id + '-' + n + '.webp'} alt="" width="340" height="425" loading="lazy" />
+            ))}
+          </div>
+          <span className="tab">{pack.count} prompts</span>
+        </div>
+        <h3>{pack.title}</h3>
+      </a>
+      <p>{pack.copy}</p>
+      <div className="price">
+        <span>{pack.price}</span>
+        <Action mode={pack.price === 'Free' ? 'hot' : 'ink'} icon="upRight" href={pack.href}>
+          {pack.action}
+        </Action>
+      </div>
+    </article>
+  )
+}
+function Packs() {
+  return (
+    <section id="packs" className="block">
+      <div className="wrap">
+        <div className="reveal files-intro">
+          <div>
+            <div className="eyebrow accent">/ The prompt packs</div>
+            <h2>
+              Steal her <em>camera roll.</em>
+            </h2>
+            <p>Every prompt comes with the photo it made. Buy one $10 pack and you can add the other for $5.</p>
+          </div>
+          <Action mode="text" icon="arrow" href="/members">
+            Already bought? Log in
+          </Action>
+        </div>
+        <div className="grid packs">
+          {packs.map((p) => (
+            <Pack pack={p} key={p.id} />
+          ))}
+        </div>
+        <div className="extras">
+          {extras.map((x) => (
+            <article className="extra-card reveal" key={x.id}>
+              <div className="extra-photos" aria-hidden="true">
+                <img src={'/home/' + x.id + '-1.webp'} alt="" loading="lazy" />
+                <img src={'/home/' + x.id + '-2.webp'} alt="" loading="lazy" />
+              </div>
+              <div className="extra-info">
+                <div className="eyebrow accent">{x.kind}</div>
+                <h3>{x.title}</h3>
+                <p>{x.copy}</p>
+                <div className="price">
+                  <span>{x.price}</span>
+                  <Action
+                    mode="ink"
+                    icon="upRight"
+                    href={x.href}
+                    {...(x.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
+                    {x.action}
+                  </Action>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+// Covers and clips are hosted here, so nothing loads from Instagram until someone taps through.
+function Reel({ reel }) {
+  const cover = '/reels/' + reel.id + '.webp'
+  return (
+    <li className="reel">
+      {reel.video ? (
+        <div className="reel-frame">
+          <video
+            src={'/reels/' + reel.id + '.mp4'}
+            poster={cover}
+            controls
+            playsInline
+            preload="none"
+            aria-label={'Reel: ' + reel.title}
+          />
+        </div>
+      ) : (
+        <a
+          className="reel-frame"
+          href={reel.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={reel.title + ' Watch on Instagram'}
+        >
+          <img src={cover} alt="" width="540" height="960" loading="lazy" />
+          <span className="reel-play">
+            <Icon name="play" />
+          </span>
+        </a>
+      )}
+      <p className="reel-title">{reel.title}</p>
+    </li>
+  )
+}
+function Reels() {
+  return (
+    <section id="reels" className="block dark reels">
+      <div className="wrap split">
+        <div className="reveal story">
+          <div className="eyebrow">/ Kate’s reels</div>
+          <h2>
+            She’s better <em>in motion.</em>
+          </h2>
+          <p>Every frame is AI-generated, including the heartbreak.</p>
+          <Action mode="lime" icon="upRight" href={instagram} target="_blank" rel="noopener noreferrer">
+            Follow @katefrancisai
+          </Action>
+        </div>
+        <ul className="reel-row reveal">
+          {reels.map((r) => (
+            <Reel reel={r} key={r.id} />
+          ))}
+        </ul>
+      </div>
+    </section>
   )
 }
 function Breakdown({ open }) {
@@ -419,6 +552,10 @@ function Footer() {
       <div className="wrap">
         <span>her.exe · The official everything of Kate Francis</span>
         <span>Kate is an AI character</span>
+        <a href={instagram} target="_blank" rel="noopener noreferrer">
+          Instagram
+        </a>
+        <a href="/members">Log in</a>
         <a className="to-top" aria-label="Back to top" href="#home">
           <Icon name="up" />
         </a>
@@ -525,7 +662,7 @@ function Menu({ go }) {
           <Logo onClick={go} />
         </div>
         <nav aria-label="Main menu">
-          {nav.map(([id, word], i) => (
+          {nav.filter(([id]) => id !== 'reels' || reels.length > 0).map(([id, word], i) => (
             <a key={id} href={'#' + id} onClick={go}>
               <small aria-hidden="true">0{i + 1}</small>
               <span>{word}</span>
@@ -533,7 +670,10 @@ function Menu({ go }) {
             </a>
           ))}
         </nav>
-        <div className="eyebrow">her.exe &nbsp; / &nbsp; Proudly artificial</div>
+        <div className="eyebrow menu-foot">
+          <span>her.exe &nbsp; / &nbsp; Proudly artificial</span>
+          <a href="/members">Log in</a>
+        </div>
       </div>
     </>
   )
@@ -572,6 +712,18 @@ function Content({ view, open, go }) {
         <h2>
           All <em>files.</em>
         </h2>
+        {packs.map((p) => (
+          <a key={p.id} className="file-row" href={p.href}>
+            <img src={'/home/' + p.id + '-2.webp'} alt="" />
+            <span>
+              <small>
+                Prompt pack · {p.count} prompts · {p.price}
+              </small>
+              {p.title}
+            </span>
+            <Icon name="upRight" />
+          </a>
+        ))}
         {products.map((p, i) => (
           <button key={p.id} className="file-row" onClick={() => open(p.id)}>
             <img src={'/' + p.image + '.webp'} alt="" />
@@ -804,13 +956,15 @@ export function App() {
   }, [])
   return (
     <div id="home" onPointerOver={redrawIcons} onFocus={redrawIcons}>
-      <a href="#breakdown" className="skip">
-        Skip to the breakdown
+      <a href="#packs" className="skip">
+        Skip to the prompt packs
       </a>
       <Header open={show} />
       <main>
         <Hero open={show} />
         <Ribbon />
+        <Packs />
+        {reels.length > 0 && <Reels />}
         <Breakdown open={show} />
         <Files open={show} />
         <Meet open={show} />
