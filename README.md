@@ -8,6 +8,7 @@ where buyers sign in with an email link and open their prompt pack.
 | `index.html`, `src/main.jsx`, `src/Hero.jsx`, `src/content.js`, `src/style.css` | The shop homepage. `src/content.js` holds the packs and copy; `src/reels.js` holds the featured reels (covers and clips in `public/reels/`). |
 | `src/render.jsx` | Pre-renders the homepage to static HTML at build time. |
 | `members/index.html`, `src/members/` | The members app at `/members`. |
+| `villa/index.html`, `src/villa/`, `api/villa.js` | Private cast studio. See [VILLA.md](VILLA.md) for setup and AI editing. |
 | `collab/index.html`, `src/collab/` | The After Hours: 2027 RSVP at `/collab`, plus `/collab/review` and `/collab/kit`. See [`COLLAB.md`](COLLAB.md). |
 | `kit/index.html`, `kit/intake/index.html`, `src/kit/` | Done-For-You AI Character Starter Kit at `/kit`, plus the post-purchase intake at `/kit/intake`. |
 | `api/` | Vercel functions: members sign-in, Stripe checkout and webhook, After Hours RSVPs. |
