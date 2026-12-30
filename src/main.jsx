@@ -338,6 +338,11 @@ function Breakdown() {
             down and split it into three clips so the drama had room to breathe. Press play on both and you’ll
             see it.
           </p>
+          <div className="actions">
+            <Action mode="ink" icon="upRight" href={instagram} target="_blank" rel="noopener noreferrer">
+              See her in action
+            </Action>
+          </div>
         </div>
         <div className="diptych">
           <figure className="reveal">
@@ -428,8 +433,8 @@ function Meet() {
             always say so. The real part is the work behind her, like the reference sets, the takes I
             threw out and the notes that keep her looking like herself from one shoot to the next.
           </p>
-          <Action mode="lime" icon="arrow" href="#packs">
-            Shop the prompt packs
+          <Action mode="lime" icon="upRight" href="/frostbite">
+            Get 36 prompts free
           </Action>
         </div>
       </div>
