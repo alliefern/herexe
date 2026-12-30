@@ -38,6 +38,14 @@
     {
       "source": "/collab/:path*",
       "destination": "/collab/index.html"
+    },
+    {
+      "source": "/villa",
+      "destination": "/villa/index.html"
+    },
+    {
+      "source": "/villa/:path*",
+      "destination": "/villa/index.html"
     }
   ],
   "redirects": [
@@ -227,6 +235,19 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/villa(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
         }
       ]
     }
