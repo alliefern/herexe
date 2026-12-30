@@ -3,7 +3,7 @@ import { hydrateRoot, createRoot } from 'react-dom/client'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Portrait, Signature } from './Hero'
-import { packs, extras, instagram, nav, links, steps, prompt } from './content'
+import { packs, extras, instagram, nav } from './content'
 import { reels } from './reels'
 import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource/instrument-serif/latin-400-italic.css'
@@ -324,29 +324,20 @@ function Reels() {
     </section>
   )
 }
-function Breakdown({ open }) {
+function Breakdown() {
   return (
     <section id="breakdown" className="block">
       <div className="wrap split">
         <div className="reveal">
-          <div className="eyebrow accent">/ Free · Inside Kate’s camera roll</div>
+          <div className="eyebrow accent">/ Behind the scenes</div>
           <h2>
-            Saw one of her posts and wondered <em>how?</em> Here’s one, start to finish.
+            Same scene. <em>Better prompt.</em>
           </h2>
           <p>
-            Here’s the same scene twice. My first prompt had everyone scrambling to get their lines out, so I
-            kept prompting until it slowed down and got dramatic, then split the scene into three clips so it had
-            room to breathe. The whole lesson is right here, no email wall. Grab the opening prompt to edit for your
-            own character.
+            My first prompt had everyone scrambling to get their lines out. By the third, I’d slowed it right
+            down and split it into three clips so the drama had room to breathe. Press play on both and you’ll
+            see it.
           </p>
-          <div className="actions">
-            <Action mode="ink" leading="play" onClick={() => open('lesson')}>
-              Watch the breakdown
-            </Action>
-            <Action mode="text" icon="upRight" onClick={() => open('prompt')}>
-              Get the prompt
-            </Action>
-          </div>
         </div>
         <div className="diptych">
           <figure className="reveal">
@@ -392,7 +383,7 @@ const album = [
   ['city', 'Kate on a snowy street in New York'],
   ['alpine', 'Kate on the slopes at sunset'],
 ]
-function Meet({ open }) {
+function Meet() {
   const [slide, setSlide] = useState(0)
   const step = (dir) => setSlide((s) => (s + dir + album.length) % album.length)
   return (
@@ -437,8 +428,8 @@ function Meet({ open }) {
             always say so. The real part is the work behind her, like the reference sets, the takes I
             threw out and the notes that keep her looking like herself from one shoot to the next.
           </p>
-          <Action mode="lime" icon="upRight" onClick={() => open('lesson')}>
-            See how she’s made
+          <Action mode="lime" icon="arrow" href="#packs">
+            Shop the prompt packs
           </Action>
         </div>
       </div>
@@ -463,95 +454,6 @@ function Footer() {
   )
 }
 
-function Lesson({ open }) {
-  const [current, setCurrent] = useState(0)
-  const shot = steps[current]
-  return (
-    <div className="lesson">
-      <div className="lesson-image" key={shot.image}>
-        <img src={'/' + shot.image + '.webp'} alt={'Shot ' + (current + 1) + ' from Kate’s ski trip'} />
-      </div>
-      <div className="lesson-copy">
-        <div className="eyebrow accent">Free breakdown / Winter edit</div>
-        <div className="progress" aria-hidden="true">
-          {steps.map((s, n) => (
-            <i className={n <= current ? 'active' : ''} key={n} />
-          ))}
-        </div>
-        <div aria-live="polite">
-          <div className="eyebrow">Shot 0{current + 1} / 04</div>
-          <h2>{shot.title}</h2>
-          <p>{shot.body}</p>
-        </div>
-        <div className="actions">
-          {current > 0 && (
-            <button
-              aria-label="Previous shot"
-              className="circle back"
-              onClick={() => setCurrent(current - 1)}
-            >
-              <Icon name="arrow" />
-            </button>
-          )}
-          {current < 3 ? (
-            <Action mode="ink" icon="arrow" onClick={() => setCurrent(current + 1)}>
-              Next shot
-            </Action>
-          ) : (
-            <Action mode="hot" leading="play" onClick={() => open('post')}>
-              Play the edit
-            </Action>
-          )}
-          <Action mode="text" onClick={() => open('prompt')}>
-            Get the prompt
-          </Action>
-        </div>
-        {links.lesson && (
-          <a className="recording" href={links.lesson}>
-            Watch the PrettyGens recording
-          </a>
-        )}
-      </div>
-    </div>
-  )
-}
-function Prompt({ open }) {
-  const [status, setStatus] = useState('')
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt)
-      setStatus('Copied')
-    } catch {
-      setStatus('Select the text to copy')
-    }
-  }
-  return (
-    <>
-      <div className="eyebrow accent">Free prompt / Camera roll</div>
-      <h2>
-        The chalet <em>selfie.</em>
-      </h2>
-      <p>Try this version with your own character reference.</p>
-      <blockquote>{prompt}</blockquote>
-      <div className="actions">
-        <Action mode="hot" leading={status === 'Copied' ? 'check' : 'copy'} onClick={copy}>
-          {status || 'Copy prompt'}
-        </Action>
-        <Action
-          mode="text"
-          icon="download"
-          href={'data:text/plain;charset=utf-8,' + encodeURIComponent(prompt)}
-          download="herexe-chalet-selfie.txt"
-        >
-          Download .txt
-        </Action>
-      </div>
-      <button className="extra" onClick={() => open('lesson')}>
-        Back to the breakdown
-      </button>
-    </>
-  )
-}
 function Menu({ go }) {
   return (
     <>
@@ -577,46 +479,9 @@ function Menu({ go }) {
     </>
   )
 }
-function Content({ view, open, go }) {
-  if (view === 'lesson') return <Lesson open={open} />
-  if (view === 'menu') return <Menu go={go} />
-  if (view === 'prompt') return <Prompt open={open} />
-  if (view === 'post' || view === 'still')
-    return (
-      <div className="viewer">
-        {view === 'post' ? (
-          <video
-            autoPlay
-            muted
-            playsInline
-            controls
-            preload="metadata"
-            aria-label="Winter edit. Four photos of Kate on a ski trip."
-            poster="/powder.webp"
-            src="/winter.mp4"
-          />
-        ) : (
-          <img alt="Kate at the chalet" src="/chalet.webp" />
-        )}
-        <Action mode="text" icon="arrow" onClick={() => open('lesson')}>
-          See the breakdown
-        </Action>
-      </div>
-    )
-  return null
-}
-
 function Overlay({ view, open, close }) {
   const ref = useRef(null)
   const menu = view === 'menu'
-  const label =
-    {
-      menu: 'Navigation',
-      lesson: 'Winter breakdown',
-      post: 'The finished post',
-      still: 'The still',
-      prompt: 'Chalet prompt',
-    }[view]
   function dismiss(target) {
     const d = ref.current
     const finish = () => {
@@ -663,7 +528,7 @@ function Overlay({ view, open, close }) {
     <dialog
       className={'dialog ' + view}
       ref={ref}
-      aria-label={label}
+      aria-label="Navigation"
       onCancel={(e) => {
         e.preventDefault()
         dismiss()
@@ -680,9 +545,7 @@ function Overlay({ view, open, close }) {
         >
           <Icon name="close" />
         </button>
-        <Content
-          view={view}
-          open={open}
+        <Menu
           go={(e) => {
             e.preventDefault()
             dismiss(e.currentTarget.hash)
@@ -758,8 +621,8 @@ export function App() {
         <Ribbon />
         <Packs />
         {reels.length > 0 && <Reels />}
-        <Breakdown open={show} />
-        <Meet open={show} />
+        <Breakdown />
+        <Meet />
       </main>
       <Footer />
       {view && <Overlay view={view} open={show} close={() => show(null)} />}
