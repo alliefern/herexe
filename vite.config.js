@@ -13,6 +13,7 @@ const pageFallback = () => {
     if (url.startsWith('/members') && !url.includes('.')) req.url = '/members/index.html'
     else if (url.startsWith('/collab') && !url.includes('.')) req.url = '/collab/index.html'
     else if (url === '/villa' || url.startsWith('/villa/')) req.url = '/villa/index.html'
+    else if (url === '/links' || url === '/links/') req.url = '/links/index.html'
     else if (url === '/kit' || url === '/kit/') req.url = '/kit/index.html'
     else if (url === '/kit/intake' || url === '/kit/intake/') req.url = '/kit/intake/index.html'
     next()
@@ -36,6 +37,7 @@ export default defineConfig({
         unposed: resolve(import.meta.dirname, 'unposed/index.html'),
         boss: resolve(import.meta.dirname, 'boss/index.html'),
         frostbite: resolve(import.meta.dirname, 'frostbite/index.html'),
+        links: resolve(import.meta.dirname, 'links/index.html'),
         kit: resolve(import.meta.dirname, 'kit/index.html'),
         kitIntake: resolve(import.meta.dirname, 'kit/intake/index.html'),
       },
